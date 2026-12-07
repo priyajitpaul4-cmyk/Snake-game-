@@ -17,15 +17,6 @@
 
 ---
 
-## 📸 Screenshots
-
-| Home | Game Arena | Achievements |
-| ---- | ---------- | ------------ |
-| ![Home screen](assets/images/screenshot-home.png) | ![Game arena](assets/images/screenshot-game.png) | ![Achievements](assets/images/screenshot-achievements.png) |
-
-> _Screenshots are placeholders — drop your own captures into `assets/images/` (suggested names above) when publishing._
-
----
 
 ## ✨ Features
 
