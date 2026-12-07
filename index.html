@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="SNAKE ARCADE – Retro Edition. A fully playable retro snake game with 7 game modes, achievements, daily challenges, synthesized sound and local leaderboards.">
+  <meta name="theme-color" content="#0B1220">
+  <title>SNAKE ARCADE – Retro Edition</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!-- ============ NAVBAR ============ -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#home" class="brand" data-nav="home" aria-label="SNAKE ARCADE home">
+        <span class="brand-logo" aria-hidden="true">🐍</span>
+        <span class="brand-text">SNAKE <span class="brand-accent">ARCADE</span><small>Retro Edition</small></span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+      <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+        <a href="#home" data-nav="home" class="nav-link active">Home</a>
+        <a href="#play" data-nav="play" class="nav-link">Play</a>
+        <a href="#modes" data-nav="modes" class="nav-link">Modes</a>
+        <a href="#howto" data-nav="howto" class="nav-link">How to Play</a>
+        <a href="#achievements" data-nav="achievements" class="nav-link">Achievements</a>
+        <a href="#stats" data-nav="stats" class="nav-link">Statistics</a>
+        <a href="#leaderboard" data-nav="leaderboard" class="nav-link">Leaderboard</a>
+        <a href="#settings" data-nav="settings" class="nav-link">Settings</a>
+        <a href="#about" data-nav="about" class="nav-link">About</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="themeBtn" aria-label="Toggle light / dark theme" title="Toggle theme">☀️</button>
+        <button class="icon-btn" id="soundBtn" aria-label="Mute or unmute sound" title="Sound on/off">🔊</button>
+        <button class="profile-chip" id="profileChip" aria-label="Edit your gaming profile">👤 <span id="chipName">Player</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ HOME ============ -->
+    <section class="view active" id="view-home" aria-labelledby="homeTitle">
+      <div class="hero">
+        <p class="hero-badge">● RETRO EDITION · 7 MODES · 100% FREE</p>
+        <h1 id="homeTitle">SNAKE <span class="grad">ARCADE</span></h1>
+        <p class="hero-sub">The classic Nokia-style snake, rebuilt for the modern web. Eat, grow, chase combos and bonus stars across seven hand-crafted modes — with synthesized chiptune sound, achievements and daily challenges. No downloads, no accounts, just play.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary btn-lg" data-goto="play">▶ Play Now</button>
+          <button class="btn btn-ghost btn-lg" data-goto="howto">How to Play</button>
+        </div>
+        <div class="hero-stats" role="list" aria-label="Your quick stats">
+          <div class="hero-stat" role="listitem"><span id="homeBest">0</span><small>Best Score</small></div>
+          <div class="hero-stat" role="listitem"><span id="homeGames">0</span><small>Games Played</small></div>
+          <div class="hero-stat" role="listitem"><span id="homeFood">0</span><small>Food Eaten</small></div>
+          <div class="hero-stat" role="listitem"><span id="homeAch">0/0</span><small>Achievements</small></div>
+        </div>
+      </div>
+
+      <div class="daily-card card" id="dailyCard">
+        <div class="daily-icon" aria-hidden="true">📅</div>
+        <div class="daily-body">
+          <h2>Daily Challenge</h2>
+          <p id="dailyText">Loading today's challenge…</p>
+        </div>
+        <button class="btn btn-primary" id="dailyPlayBtn">Play Challenge</button>
+      </div>
+
+      <h2 class="section-title">Choose Your Mode</h2>
+      <div class="mode-grid" id="homeModes"></div>
+
+      <h2 class="section-title">Why Snake Arcade?</h2>
+      <div class="feature-grid">
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">🎮</span><h3>7 Real Game Modes</h3><p>Classic, Wall-less, Speed, Time Attack, Survival, Obstacle and Endless — each with genuinely different rules.</p></article>
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">🔊</span><h3>Synthesized Sound</h3><p>Every beep and the background chiptune are generated live with the Web Audio API. Zero audio files.</p></article>
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">🏆</span><h3>Achievements &amp; Daily</h3><p>Unlock badges, chase a fresh daily challenge and climb your local leaderboard.</p></article>
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">📱</span><h3>Plays Anywhere</h3><p>Keyboard, WASD, swipe and on-screen D-pad. Fully responsive from phone to widescreen monitor.</p></article>
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">🎨</span><h3>Skins &amp; Themes</h3><p>Dark Arcade and Light Arcade themes, six snake skins, five food designs and custom board sizes.</p></article>
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">💾</span><h3>Everything Saved</h3><p>Settings, stats, history and records persist in your browser with LocalStorage. No backend needed.</p></article>
+      </div>
+    </section>
+
+    <!-- ============ PLAY / GAME ARENA ============ -->
+    <section class="view" id="view-play" aria-labelledby="playTitle">
+      <h2 class="sr-only" id="playTitle">Game Arena</h2>
+      <div class="daily-banner" id="dailyBanner" hidden>
+        <span>📅 Daily Challenge active — reach the target score!</span>
+        <button class="btn btn-small btn-ghost" id="dailyExitBtn">Exit Daily</button>
+      </div>
+
+      <div class="arena">
+        <!-- Left: HUD -->
+        <aside class="panel hud-panel" aria-label="Game statistics">
+          <h3 class="panel-title">Scoreboard</h3>
+          <div class="hud-grid">
+            <div class="hud-item"><small>Score</small><strong id="scoreVal">0</strong></div>
+            <div class="hud-item"><small>Best</small><strong id="highVal">0</strong></div>
+            <div class="hud-item"><small>Food</small><strong id="foodVal">0</strong></div>
+            <div class="hud-item"><small>Level</small><strong id="levelVal">1</strong></div>
+            <div class="hud-item"><small>Length</small><strong id="lengthVal">3</strong></div>
+            <div class="hud-item"><small>Combo</small><strong id="comboVal">×1</strong></div>
+            <div class="hud-item" id="timerRow" hidden><small>Time Left</small><strong id="timerVal">60</strong></div>
+          </div>
+          <div class="mode-info">
+            <small>Current Mode</small>
+            <strong id="modeName">Classic</strong>
+            <p id="modeDesc"></p>
+          </div>
+          <div class="arena-buttons">
+            <button class="btn btn-ghost" id="pauseBtn">⏸ Pause</button>
+            <button class="btn btn-ghost" id="restartBtn">↻ Restart</button>
+            <button class="btn btn-ghost" id="fullscreenBtn">⛶ Fullscreen</button>
+            <button class="btn btn-ghost" id="menuBtn">☰ Modes</button>
+          </div>
+        </aside>
+
+        <!-- Center: Board -->
+        <div class="board-wrap" id="boardWrap">
+          <canvas id="gameCanvas" width="600" height="600" aria-label="Snake game board. Use arrow keys or WASD to move the snake." tabindex="0"></canvas>
+
+          <div class="overlay" id="overlayStart">
+            <div class="overlay-card">
+              <span class="overlay-emoji" aria-hidden="true">🐍</span>
+              <h3 id="startModeName">Classic Mode</h3>
+              <p id="startModeDesc"></p>
+              <p class="overlay-hint">⌨️ Arrow keys / WASD &nbsp;·&nbsp; 📱 Swipe or D-pad</p>
+              <button class="btn btn-primary btn-lg" id="startBtn">▶ Start Game</button>
+              <button class="btn btn-ghost" data-goto="modes">Change Mode</button>
+            </div>
+          </div>
+
+          <div class="overlay" id="overlayPause" hidden>
+            <div class="overlay-card">
+              <span class="overlay-emoji" aria-hidden="true">⏸️</span>
+              <h3>Paused</h3>
+              <p>Take a breath. The snake is waiting.</p>
+              <button class="btn btn-primary btn-lg" id="resumeBtn">▶ Resume</button>
+              <button class="btn btn-ghost" id="pauseRestartBtn">↻ Restart</button>
+            </div>
+          </div>
+
+          <div class="overlay" id="overlayOver" hidden>
+            <div class="overlay-card">
+              <span class="overlay-emoji" aria-hidden="true">🏁</span>
+              <h3 id="overTitle">Game Over</h3>
+              <p class="new-best" id="newBestBadge" hidden>★ New Personal Best! ★</p>
+              <div class="over-stats" id="overStats"></div>
+              <button class="btn btn-primary btn-lg" id="overRestartBtn">↻ Play Again</button>
+              <div class="overlay-row">
+                <button class="btn btn-ghost" id="overShareBtn">📤 Share Score</button>
+                <button class="btn btn-ghost" id="overMenuBtn">☰ Modes</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="countdown" id="countdownEl" hidden aria-live="polite">3</div>
+        </div>
+
+        <!-- Right: controls / settings quick panel -->
+        <aside class="panel side-panel" aria-label="Game options">
+          <h3 class="panel-title">Game Options</h3>
+          <label class="field">
+            <span>Game Mode</span>
+            <select id="modeSelect"></select>
+          </label>
+          <label class="field">
+            <span>Speed <output id="speedVal">4</output></span>
+            <input type="range" id="speedRange" min="1" max="10" step="1" value="4" aria-label="Game speed">
+          </label>
+          <div class="field-static"><span>Board Size</span><strong id="boardVal">20 × 20</strong></div>
+          <div class="field-static"><span>Skin</span><strong id="skinVal">Neon Green</strong></div>
+          <button class="btn btn-ghost btn-block" id="shareBtn">📤 Share Score</button>
+          <button class="btn btn-ghost btn-block" data-goto="settings">⚙️ All Settings</button>
+          <div class="mini-help">
+            <h4>Quick Keys</h4>
+            <p><kbd>Space</kbd> Pause · <kbd>Enter</kbd> Start<br><kbd>M</kbd> Mute · <kbd>F</kbd> Fullscreen</p>
+          </div>
+        </aside>
+      </div>
+
+      <!-- On-screen D-pad (touch / small screens) -->
+      <div class="dpad" aria-label="On-screen directional controls">
+        <button class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">▲</button>
+        <button class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
+        <button class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
+        <button class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
+      </div>
+    </section>
+
+    <!-- ============ MODES ============ -->
+    <section class="view" id="view-modes" aria-labelledby="modesTitle">
+      <h2 class="section-title" id="modesTitle">Game Modes</h2>
+      <p class="section-sub">Seven distinct ways to play. Pick one and jump straight into the arena.</p>
+      <div class="mode-grid mode-grid-lg" id="allModes"></div>
+    </section>
+
+    <!-- ============ HOW TO PLAY ============ -->
+    <section class="view" id="view-howto" aria-labelledby="howtoTitle">
+      <h2 class="section-title" id="howtoTitle">How to Play</h2>
+      <div class="howto-grid">
+        <article class="card">
+          <h3>🎯 Objective</h3>
+          <p>Guide the snake to eat food. Every bite makes the snake longer and raises your score. Eat quickly in succession to build a <strong>combo multiplier</strong> (up to ×5). Watch for the golden <strong>bonus star</strong> — it disappears fast but is worth big points. Every 5 foods you level up and the snake gets faster.</p>
+          <p>Don't hit walls (in modes with walls), your own tail, or obstacles — or it's game over!</p>
+        </article>
+        <article class="card">
+          <h3>⌨️ Keyboard Controls</h3>
+          <table class="keys-table">
+            <tr><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Move snake</td></tr>
+            <tr><td><kbd>Space</kbd> / <kbd>P</kbd></td><td>Pause / resume</td></tr>
+            <tr><td><kbd>Enter</kbd></td><td>Start / restart game</td></tr>
+            <tr><td><kbd>M</kbd></td><td>Mute / unmute</td></tr>
+            <tr><td><kbd>F</kbd></td><td>Fullscreen</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Close menu / dialog</td></tr>
+          </table>
+        </article>
+        <article class="card">
+          <h3>📱 Mobile Controls</h3>
+          <p><strong>Swipe</strong> anywhere on the board to change direction, or use the on-screen <strong>D-pad</strong> below the board. Buttons are sized for thumbs and the board scales to fit any screen — rotate your phone to landscape for the biggest view.</p>
+        </article>
+        <article class="card">
+          <h3>🕹️ Game Modes</h3>
+          <ul class="mode-list">
+            <li><strong>Classic</strong> — walls are deadly, steady speed-up.</li>
+            <li><strong>Wall-less</strong> — pass through walls and wrap around.</li>
+            <li><strong>Speed Challenge</strong> — very fast, accelerates hard.</li>
+            <li><strong>Time Attack</strong> — score as much as you can in 60 seconds.</li>
+            <li><strong>Survival</strong> — no bonus food, brutal acceleration, 1.5× points.</li>
+            <li><strong>Obstacle</strong> — navigate around scattered blocks.</li>
+            <li><strong>Endless</strong> — wrap-around board that never stops speeding up.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ ACHIEVEMENTS ============ -->
+    <section class="view" id="view-achievements" aria-labelledby="achTitle">
+      <h2 class="section-title" id="achTitle">Achievements</h2>
+      <p class="section-sub">Unlock badges by playing. Progress is saved on this device.</p>
+      <div class="ach-progress card">
+        <strong id="achProgressText">0 / 0 unlocked</strong>
+        <div class="progress-bar" role="progressbar" aria-label="Achievement progress"><span id="achProgressBar"></span></div>
+      </div>
+      <div class="ach-grid" id="achGrid"></div>
+    </section>
+
+    <!-- ============ STATISTICS ============ -->
+    <section class="view" id="view-stats" aria-labelledby="statsTitle">
+      <h2 class="section-title" id="statsTitle">Statistics</h2>
+      <div class="stats-grid">
+        <div class="card stat-card"><span>🎮</span><strong id="statGames">0</strong><small>Games Played</small></div>
+        <div class="card stat-card"><span>🏆</span><strong id="statBest">0</strong><small>Best Score</small></div>
+        <div class="card stat-card"><span>⭐</span><strong id="statTotalScore">0</strong><small>Total Score</small></div>
+        <div class="card stat-card"><span>🍎</span><strong id="statFood">0</strong><small>Food Eaten</small></div>
+        <div class="card stat-card"><span>📏</span><strong id="statLength">0</strong><small>Longest Snake</small></div>
+        <div class="card stat-card"><span>⏱️</span><strong id="statTime">0m</strong><small>Total Play Time</small></div>
+        <div class="card stat-card"><span>⭐</span><strong id="statBonus">0</strong><small>Bonus Stars</small></div>
+        <div class="card stat-card"><span>🔥</span><strong id="statCombo">×1</strong><small>Best Combo</small></div>
+      </div>
+      <h3 class="section-title small">Recent Games</h3>
+      <div class="card history-card">
+        <ul class="history-list" id="historyList"></ul>
+        <p class="empty-note" id="historyEmpty">No games yet — your history will appear here after your first run.</p>
+      </div>
+    </section>
+
+    <!-- ============ LEADERBOARD ============ -->
+    <section class="view" id="view-leaderboard" aria-labelledby="lbTitle">
+      <h2 class="section-title" id="lbTitle">Leaderboard</h2>
+      <p class="section-sub">Your top 10 scores on this device. Snake Arcade has no backend, so this is a <strong>local leaderboard</strong> — your scores never leave your browser.</p>
+      <div class="card lb-card">
+        <table class="lb-table">
+          <thead><tr><th>#</th><th>Player</th><th>Score</th><th>Mode</th><th>Date</th></tr></thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+        <p class="empty-note" id="lbEmpty">No scores yet. Finish a game and your best runs will appear here.</p>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="view" id="view-settings" aria-labelledby="settingsTitle">
+      <h2 class="section-title" id="settingsTitle">Settings</h2>
+      <div class="settings-grid">
+        <form class="card settings-card" id="settingsForm">
+          <h3>🎮 Gameplay</h3>
+          <label class="field"><span>Game Speed</span>
+            <input type="range" id="setSpeed" min="1" max="10" step="1">
+            <small class="field-hint">Level <output id="setSpeedVal">4</output> — higher is faster</small>
+          </label>
+          <label class="field"><span>Board Size</span>
+            <select id="setBoard">
+              <option value="14">Small · 14 × 14</option>
+              <option value="18">Medium · 18 × 18</option>
+              <option value="20" selected>Classic · 20 × 20</option>
+              <option value="24">Large · 24 × 24</option>
+              <option value="28">XL · 28 × 28</option>
+            </select>
+            <small class="field-hint">Applies to the next game</small>
+          </label>
+          <label class="field"><span>Snake Skin</span>
+            <select id="setSkin">
+              <option value="neon">🟢 Neon Green</option>
+              <option value="cyan">🔵 Electric Cyan</option>
+              <option value="magenta">🟣 Magenta Pulse</option>
+              <option value="amber">🟠 Amber Blaze</option>
+              <option value="violet">🟪 Violet Storm</option>
+              <option value="rainbow">🌈 Rainbow</option>
+            </select>
+          </label>
+          <label class="field"><span>Food Design</span>
+            <select id="setFood">
+              <option value="apple">🍎 Apple</option>
+              <option value="berry">🫐 Berry</option>
+              <option value="star">⭐ Star</option>
+              <option value="orb">🔮 Energy Orb</option>
+              <option value="pixel">🟥 Retro Pixel</option>
+            </select>
+          </label>
+          <label class="check-field"><input type="checkbox" id="setGrid"> <span>Show board grid</span></label>
+        </form>
+
+        <form class="card settings-card" id="audioForm">
+          <h3>🔊 Sound &amp; Music</h3>
+          <label class="check-field"><input type="checkbox" id="setSound"> <span>Sound effects</span></label>
+          <label class="check-field"><input type="checkbox" id="setMusic"> <span>Background music</span></label>
+          <label class="field"><span>Music Volume</span>
+            <input type="range" id="setMusicVol" min="0" max="100" step="5">
+          </label>
+          <label class="field"><span>Sound FX Volume</span>
+            <input type="range" id="setSfxVol" min="0" max="100" step="5">
+          </label>
+          <button type="button" class="btn btn-ghost" id="testSoundBtn">🔔 Test Sound</button>
+        </form>
+
+        <form class="card settings-card" id="profileForm">
+          <h3>👤 Gaming Profile</h3>
+          <label class="field"><span>Nickname</span>
+            <input type="text" id="setNickname" maxlength="16" placeholder="Player" autocomplete="off">
+            <small class="field-hint">Shown on the leaderboard and share cards</small>
+          </label>
+          <label class="field"><span>Theme</span>
+            <select id="setTheme">
+              <option value="dark">🌙 Dark Arcade</option>
+              <option value="light">☀️ Light Arcade</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </form>
+
+        <div class="card settings-card danger-card">
+          <h3>⚠️ Danger Zone</h3>
+          <p>Resetting cannot be undone.</p>
+          <button class="btn btn-danger" id="resetStatsBtn">Reset All Statistics</button>
+          <button class="btn btn-danger" id="resetSettingsBtn">Reset Settings</button>
+          <button class="btn btn-ghost" id="exportBtn">⬇️ Export Stats (JSON)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="view" id="view-about" aria-labelledby="aboutTitle">
+      <h2 class="section-title" id="aboutTitle">About</h2>
+      <div class="about-grid">
+        <article class="card">
+          <h3>🐍 SNAKE ARCADE – Retro Edition</h3>
+          <p>A loving tribute to the pocket-sized classic that defined a generation — rebuilt from scratch with HTML5 Canvas, vanilla JavaScript and the Web Audio API. No frameworks, no build step, no backend, no tracking.</p>
+          <p>Every sound effect and the background chiptune are synthesized in real time. Every score, achievement and setting is stored locally in your browser.</p>
+          <p><em>Snake Arcade is an original retro-inspired creation. It is not affiliated with or endorsed by Nokia.</em></p>
+        </article>
+        <article class="card">
+          <h3>🛠️ Technology Stack</h3>
+          <ul class="mode-list">
+            <li>HTML5 semantic markup &amp; CSS3 (custom properties, grid, flexbox)</li>
+            <li>Vanilla JavaScript (ES6) — no frameworks or dependencies</li>
+            <li>HTML Canvas API with requestAnimationFrame game loop</li>
+            <li>Web Audio API for synthesized SFX &amp; music</li>
+            <li>LocalStorage for settings, stats &amp; leaderboard</li>
+            <li>Web Share API with clipboard fallback</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>👨‍💻 Credits</h3>
+          <p><strong>Designed &amp; Developed by Priyajit Paul</strong></p>
+          <p>Find the developer:</p>
+          <div class="social-row">
+            <a class="btn btn-ghost" href="https://github.com/priyajitpaul4-cmyk" target="_blank" rel="noopener">🐙 GitHub</a>
+            <a class="btn btn-ghost" href="https://linkedin.com/in/priyajit-paul-217129417" target="_blank" rel="noopener">💼 LinkedIn</a>
+          </div>
+          <p class="muted">Released under the MIT License. Play it, fork it, make it yours.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>SNAKE ARCADE – Retro Edition</strong> · Designed &amp; Developed by <a href="https://github.com/priyajitpaul4-cmyk" target="_blank" rel="noopener">Priyajit Paul</a></p>
+    <p class="footer-links">
+      <a href="https://github.com/priyajitpaul4-cmyk" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://linkedin.com/in/priyajit-paul-217129417" target="_blank" rel="noopener">LinkedIn</a> ·
+      <a href="#about" data-nav="about">About</a>
+    </p>
+    <p class="muted small">Original retro-inspired identity. Not affiliated with Nokia. MIT License.</p>
+  </footer>
+
+  <!-- Toasts + modal -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+  <div class="modal-overlay" id="modalOverlay" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Are you sure?</h3>
+      <p id="modalMsg"></p>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="modalConfirm">Confirm</button>
+        <button class="btn btn-ghost" id="modalCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript><p style="text-align:center;padding:2rem">SNAKE ARCADE needs JavaScript enabled to play. Please enable JavaScript and reload.</p></noscript>
+
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/achievements.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/controls.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
