@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>The pocket-sized classic, rebuilt for the modern web.</strong><br>
-  A fully playable, retro-inspired Snake game — 7 modes, synthesized chiptune audio, achievements, daily challenges and local leaderboards.
+  A fully playable, retro-inspired Snake game — 11 modes, 15 skins, 12 board themes, ten unique foods, synthesized chiptune audio, achievements, daily challenges and local leaderboards.
 </p>
 
 <p align="center">
@@ -21,39 +21,43 @@
 ## ✨ Features
 
 ### 🎮 Gameplay
-- **7 genuinely different game modes** — Classic, Wall-less, Speed Challenge, Time Attack (60s), Survival, Obstacle and Endless
+- **11 genuinely different game modes** — Classic, Wall-less, Speed Challenge, Time Attack (60s), Survival, Obstacle, Endless, **Classic Nokia** (retro LCD), **Color Rush** (match the target colour!), **Speed Run** (first to 150 pts wins) and **Treasure Hunt** (chest-only, 70 pts each)
 - Smooth grid-based movement with a frame-rate-independent, fixed-timestep game loop (`requestAnimationFrame` + accumulator)
-- Keyboard (**Arrow keys / WASD**), **mobile swipe**, and on-screen **D-pad**
-- Snake grows when it eats; random food placement; wall / self / obstacle collision
-- **Combo multiplier** (up to ×5) for chained eats, **bonus stars** with a shrinking timer ring, and **level-up speed-ups** every 5 foods
-- Adjustable **speed (1–10)** and **board size** (14×14 to 28×28)
-- Countdown before every run, pause/resume, restart, auto-pause on tab switch
-- **Prevents 180° reversals** straight into your own neck — queued directions are validated
+- **Sub-cell sliding animation**, bite rings, eat bursts, score pop-ups, a glowing tail trail, food pop-in and twinkles, and a cross-fade when the board look changes — all pausable, and switchable off in Settings → Gameplay
+- Keyboard (**Arrow keys / WASD**), **mobile swipe**, and a hold-to-repeat on-screen **D-pad** with neon glow and a pause/start center button
+- **Combo multiplier** (up to ×5) for chained eats, **bonus stars** with a shrinking timer ring, and **level-up speed-ups** every 5 foods (every 3 in Treasure Hunt)
+- **10 unique foods** with different points & effects — Classic Apple, Golden Apple, Strawberry, Cherry, Diamond, Star, Energy Orb (refreshes combo), Rainbow Fruit, Mystery Box (10–80, jackpot ×2) and Bonus Coin
+- Adjustable **speed (1–10)** — changes take effect mid-run — and **board size** (14×14 to 28×28); countdown before every run; pause/resume; restart with confirmation on long runs; auto-pause on tab switch **and whenever you leave the arena**; 180° reversal prevention
+
+### 🎨 Customization
+- **15 snake skins** — Classic Nokia Green, Neon Green, Electric Blue, Fire Red, Golden Snake, Purple Galaxy, Rainbow, Cyan Glow, Toxic, Lava, Ice, Pink Candy, Chrome, Galaxy Gradient and Shadow — each with its own gradient body, glow, particle colour and idle animation (sheen sweep, pulsing, electric arcs, rainbow shift, galaxy gradient, chrome mirror)
+- **12 board themes** — Classic Nokia LCD, Dark Arcade, Neon Cyberpunk, Forest, Ocean Blue, Sunset, Purple Galaxy, Desert, Lava, Ice World, Minimal White and Retro Pixel — each re-skins the playfield gradient, checker, grid lines, food glow, frame and atmosphere (scanlines, embers, stars, cyber glow)
+- **Custom theme maker** — pick any two board colours (grid lines adapt automatically)
+- **Animation intensity** — Full / Medium / Low for budget devices; **board border** styles; grid visibility; snake speed; food appearance
+- **Live preview** canvas — see every change before you apply it, including your favourite food and a **Surprise Me** button for a random skin + board
+- **Dark Arcade and Light Arcade** UI themes
 
 ### 🔊 Sound (Web Audio API — zero audio files)
-- Synthesized SFX: food, bonus star, level-up, collision, game over, countdown, button clicks, achievement unlocks
+- **Distinct eating sounds** per food type (apple chirp, diamond shimmer, coin ding, mystery whistle…)
+- Synthesized SFX: food, bonus star appears, combo up, level-up, collision, game over, countdown, button clicks, achievement unlocks, skin/theme selection, apply, whoosh, denied
 - **Procedural chiptune background music** (Am–F–C–G loop) with bass, lead and hi-hat channels
-- Separate **music and SFX volume controls**, global mute, and a test-sound button
+- Separate **music and SFX volume controls**, mute button, test-sound button, and **vibration feedback** on mobile
 
 ### 🏆 Progression & Meta
-- **13 achievements** (First Bite, Score Hunter, Speed Demon, Survival Master, 100 Points Club, Perfect Run, Mode Explorer…)
-- **Daily Challenge** — a fresh deterministic challenge every day of the year
-- **Local leaderboard** — top 10 scores on your device (no backend, nothing leaves your browser)
-- Persistent statistics: games played, best score, total score, food eaten, longest snake, play time, bonus stars, best combo
+- **18 achievements** across modes, combos, collection and mastery
+- **Daily Challenge** — a fresh deterministic challenge every day (now spanning all 11 modes)
+- **Local leaderboard** — top 10 on your device (no backend, nothing leaves your browser)
+- Persistent statistics: games, best score, total score, food eaten, longest snake, play time, bonus stars, best combo, **wins**, and per-mode bests (Survival / Time Attack / Color Rush / Treasure Hunt)
 - **Game history** of your last 20 runs
-- **Personal profile** with editable nickname
+- **Personal profile** — editable nickname and 8-avatar picker; skins used tracked for badges
 - **Share score** via Web Share API with clipboard fallback
-- Achievement unlock notifications
 
-### 🎨 Design & UX
-- **Dark Arcade** and **Light Arcade** themes, toggleable any time
-- Deep navy (`#0B1220`) + Nokia-inspired neon green (`#A3E635`) + electric cyan (`#22D3EE`) palette
-- Fully responsive: phones, tablets, laptops, desktop monitors, and **mobile landscape**
-- Safe-area insets, touch-friendly targets, no horizontal scroll, `prefers-reduced-motion` support
-- Semantic HTML, visible focus states, skip-to-content link, screen-reader-friendly controls, live-region toasts
+### 📱 Mobile-First
+- Cross-shaped D-pad with **touch-and-hold fast repeat**, neon press glow, thumb-sized buttons and a pause/start center button; it sits right under the board in portrait and beside it in landscape, and can be shown, hidden or resized in Settings → Controls
+- A compact **score strip** above the board keeps score, best, level, combo and time in view next to the D-pad; safe-area insets, swipe anywhere on the board, no horizontal scroll, `prefers-reduced-motion` support (effects start on Low and sliding starts off when you ask for reduced motion)
 
 ### 🔒 Privacy
-Everything is stored in your browser's `localStorage`. There is no backend, no analytics and no tracking.
+Everything is stored in your browser's `localStorage`. No backend, no analytics, no tracking.
 
 > Note: because there is no backend, the leaderboard is **local to your device** — not a global online ranking.
 
@@ -149,7 +153,9 @@ Then enable Pages as described above. That's it — your Snake game is live!
 | `F` | Toggle fullscreen |
 | `Esc` | Close menu / dialog |
 | Swipe (mobile) | Change direction |
-| On-screen D-pad | Change direction |
+| On-screen D-pad (hold to repeat) | Change direction · center button = pause/start |
+
+Game keys only act while the arena is on screen, and never while you are typing in a field or a dialog is open. `M` and `Esc` work everywhere. Leaving the arena (or switching tabs) mid-run pauses the game.
 
 ---
 
@@ -166,14 +172,35 @@ snake-arcade/
 │   ├── audio.js            # Web Audio API — synthesized SFX + chiptune music
 │   ├── achievements.js     # Achievement definitions, checking, rendering
 │   ├── game.js             # Canvas engine — fixed timestep, modes, combos, bonus stars
-│   ├── controls.js         # Keyboard, swipe and D-pad input
+│   ├── controls.js         # Keyboard, swipe and hold-to-repeat D-pad input
 │   ├── ui.js               # Views, toasts, modal, shared renderers
 │   └── app.js              # Bootstrap & wiring
+├── tests/                  # Node test suite (engine + whole-page smoke tests)
+│   ├── helpers/engine.js   # Dependency-free loader with a validating fake canvas
+│   ├── engine.test.js      # Game logic, scoring, modes and render sweeps
+│   └── app.smoke.test.js   # Boots index.html in jsdom and drives the real UI
 ├── assets/images/          # favicon.svg (+ your screenshots)
 ├── README.md
 ├── LICENSE                 # MIT
 └── .gitignore
 ```
+
+---
+
+## 🧪 Tests
+
+No build step and no dependencies are needed to play. The test suite runs on Node 18+:
+
+```bash
+node --test tests/*.test.js
+```
+
+- **`tests/engine.test.js`** — 44 tests of the game engine: movement, the input queue, every death type, eating, combos, levels, each mode's rules, scoring, and render sweeps over every skin × board theme and food × effect, plus the Phase 2 animations.
+- **`tests/app.smoke.test.js`** — boots `index.html` with every script in jsdom and drives the real UI: navigation, the look picker, settings, the D-pad, the keyboard, a full run and pausing when you leave the arena. These tests need `jsdom` and are skipped when it is not installed:
+
+  ```bash
+  npm i --no-save jsdom && node --test tests/*.test.js
+  ```
 
 ---
 
@@ -186,6 +213,7 @@ snake-arcade/
 - **Web Audio API** — oscillator-based SFX and a 32-step sequenced chiptune loop
 - **LocalStorage** — settings, statistics, history, leaderboard and achievements
 - **Web Share API** — with clipboard fallback
+- **node:test** — engine and UI tests; jsdom is the only optional dev dependency
 
 ---
 

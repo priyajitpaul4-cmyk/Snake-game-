@@ -11,8 +11,17 @@ const UI = (() => {
   function qsa(sel, root) { return Array.from((root || document).querySelectorAll(sel)); }
 
   /* ---------- Views ---------- */
+  /* Optional hook: runs right before the app leaves the Play view, so a live
+     run can be held instead of playing on unseen. */
+  let beforeLeavePlay = null;
+  function onLeavePlay(fn) { beforeLeavePlay = typeof fn === 'function' ? fn : null; }
+
   function showView(name) {
     if (VIEWS.indexOf(name) === -1) name = 'home';
+    const play = document.getElementById('view-play');
+    if (name !== 'play' && play && play.classList.contains('active') && beforeLeavePlay) {
+      try { beforeLeavePlay(); } catch (e) { /* navigation must never be blocked */ }
+    }
     VIEWS.forEach(v => {
       const el = document.getElementById('view-' + v);
       if (el) el.classList.toggle('active', v === name);
@@ -20,6 +29,14 @@ const UI = (() => {
     qsa('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.nav === name));
     const nav = qs('#navLinks');
     if (nav) nav.classList.remove('open');
+    if (name === 'play') {
+      // Hand the keyboard back to the game, so Space / Enter / arrows work
+      // right after arriving from a link or button.
+      const canvas = document.getElementById('gameCanvas');
+      if (canvas && typeof canvas.focus === 'function') {
+        try { canvas.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+      }
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -43,11 +60,15 @@ const UI = (() => {
       qs('#modalMsg').textContent = message || '';
       overlay.hidden = false;
       const confirmBtn = qs('#modalConfirm');
+      const cancelBtn = qs('#modalCancel');
       confirmBtn.focus();
+      let settled = false;
       function done(result) {
+        if (settled) return; // a key press can also trigger the focused button's click
+        settled = true;
         overlay.hidden = true;
         confirmBtn.removeEventListener('click', onConfirm);
-        qs('#modalCancel').removeEventListener('click', onCancel);
+        cancelBtn.removeEventListener('click', onCancel);
         overlay.removeEventListener('click', onBackdrop);
         document.removeEventListener('keydown', onKey);
         resolve(result);
@@ -57,7 +78,8 @@ const UI = (() => {
       function onBackdrop(e) { if (e.target === overlay) done(false); }
       function onKey(e) {
         if (e.code === 'Escape') done(false);
-        if (e.code === 'Enter') done(true);
+        // Enter confirms — unless Cancel has the focus
+        if (e.code === 'Enter' && document.activeElement !== cancelBtn) done(true);
       }
       confirmBtn.addEventListener('click', onConfirm);
       qs('#modalCancel').addEventListener('click', onCancel);
@@ -182,7 +204,7 @@ const UI = (() => {
     return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
 
-  return { qs, qsa, showView, toast, confirmModal, buildModeCards, fillModeSelect,
+  return { qs, qsa, showView, onLeavePlay, toast, confirmModal, buildModeCards, fillModeSelect,
            renderHome, renderStats, renderLeaderboard, renderAchievements, renderAll,
            formatTime, escapeHtml };
 })();
