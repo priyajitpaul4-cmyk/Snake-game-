@@ -55,7 +55,7 @@
       <div class="hero">
         <p class="hero-badge">● RETRO EDITION · 11 MODES · 15 SKINS · 12 THEMES · 100% FREE</p>
         <h1 id="homeTitle">SNAKE <span class="grad">ARCADE</span></h1>
-        <p class="hero-sub">The classic Nokia-style snake, rebuilt for the modern web. Eat, grow, chase combos and bonus stars across seven hand-crafted modes — with synthesized chiptune sound, achievements and daily challenges. No downloads, no accounts, just play.</p>
+        <p class="hero-sub">The classic Nokia-style snake, rebuilt for the modern web. Eat, grow, chase combos and bonus stars across eleven hand-crafted modes — with synthesized chiptune sound, achievements and daily challenges. No downloads, no accounts, just play.</p>
         <div class="hero-cta">
           <button class="btn btn-primary btn-lg" data-goto="play">▶ Play Now</button>
           <button class="btn btn-ghost btn-lg" data-goto="howto">How to Play</button>
@@ -82,7 +82,7 @@
 
       <h2 class="section-title">Why Snake Arcade?</h2>
       <div class="feature-grid">
-        <article class="card feature"><span class="feature-icon" aria-hidden="true">🎮</span><h3>7 Real Game Modes</h3><p>Classic, Wall-less, Speed, Time Attack, Survival, Obstacle, Endless, Classic Nokia, Color Rush, Speed Run and Treasure Hunt — 11 truly different rules.</p></article>
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">🎮</span><h3>11 Real Game Modes</h3><p>Classic, Wall-less, Speed, Time Attack, Survival, Obstacle, Endless, Classic Nokia, Color Rush, Speed Run and Treasure Hunt — 11 truly different rules.</p></article>
         <article class="card feature"><span class="feature-icon" aria-hidden="true">🔊</span><h3>Synthesized Sound</h3><p>Every beep and the background chiptune are generated live with the Web Audio API. Zero audio files.</p></article>
         <article class="card feature"><span class="feature-icon" aria-hidden="true">🏆</span><h3>Achievements &amp; Daily</h3><p>Unlock badges, chase a fresh daily challenge and climb your local leaderboard.</p></article>
         <article class="card feature"><span class="feature-icon" aria-hidden="true">📱</span><h3>Plays Anywhere</h3><p>Keyboard, WASD, swipe and on-screen D-pad. Fully responsive from phone to widescreen monitor.</p></article>
@@ -100,17 +100,27 @@
       </div>
 
       <div class="arena">
+        <!-- Compact score strip for phones: mirrors the HUD so the essentials stay on screen with the board -->
+        <div class="mini-hud" id="miniHud" aria-hidden="true">
+          <span><small>Score</small><strong id="miniScore">0</strong></span>
+          <span><small>Best</small><strong id="miniBest">0</strong></span>
+          <span><small>Level</small><strong id="miniLevel">1</strong></span>
+          <span><small>Combo</small><strong id="miniCombo">×1</strong></span>
+          <span id="miniTimerWrap" hidden><small>Time</small><strong id="miniTimer">60</strong></span>
+        </div>
+
         <!-- Left: HUD -->
         <aside class="panel hud-panel" aria-label="Game statistics">
           <h3 class="panel-title">Scoreboard</h3>
           <div class="hud-grid">
-            <div class="hud-item"><small>Score</small><strong id="scoreVal">0</strong></div>
-            <div class="hud-item"><small>Best</small><strong id="highVal">0</strong></div>
+            <div class="hud-item hud-mini"><small>Score</small><strong id="scoreVal">0</strong></div>
+            <div class="hud-item hud-mini"><small>Best</small><strong id="highVal">0</strong></div>
             <div class="hud-item"><small>Food</small><strong id="foodVal">0</strong></div>
-            <div class="hud-item"><small>Level</small><strong id="levelVal">1</strong></div>
+            <div class="hud-item hud-mini"><small>Level</small><strong id="levelVal">1</strong></div>
             <div class="hud-item"><small>Length</small><strong id="lengthVal">3</strong></div>
-            <div class="hud-item"><small>Combo</small><strong id="comboVal">×1</strong></div>
-            <div class="hud-item" id="timerRow" hidden><small>Time Left</small><strong id="timerVal">60</strong></div>
+            <div class="hud-item hud-mini"><small>Combo</small><strong id="comboVal">×1</strong><span class="combo-bar" aria-hidden="true"><span id="comboBar"></span></span></div>
+            <div class="hud-item hud-mini" id="timerRow" hidden><small>Time Left</small><strong id="timerVal">60</strong></div>
+            <div class="hud-item" id="chestRow" hidden><small>Chests Left</small><strong id="chestVal">10</strong></div>
             <div class="hud-item"><small>Speed</small><strong id="speedHudVal">4</strong></div>
           </div>
           <div class="hud-chips" aria-label="Current loadout">
@@ -173,6 +183,15 @@
           <div class="countdown" id="countdownEl" hidden aria-live="polite">3</div>
         </div>
 
+        <!-- On-screen D-pad (touch / small screens): sits right under the board on phones, beside it in landscape -->
+        <div class="dpad" id="dpad" data-size="normal" data-show="auto" aria-label="On-screen directional controls">
+          <button class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">▲</button>
+          <button class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
+          <button class="dpad-btn dpad-center" id="dpadCenter" aria-label="Pause or resume game">⏸</button>
+          <button class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
+          <button class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
+        </div>
+
         <!-- Right: controls / settings quick panel -->
         <aside class="panel side-panel" aria-label="Game options">
           <h3 class="panel-title">Game Options</h3>
@@ -196,21 +215,12 @@
           </div>
         </aside>
       </div>
-
-      <!-- On-screen D-pad (touch / small screens) -->
-      <div class="dpad" id="dpad" data-size="normal" aria-label="On-screen directional controls">
-        <button class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">▲</button>
-        <button class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
-        <button class="dpad-btn dpad-center" id="dpadCenter" aria-label="Pause or resume game">⏸</button>
-        <button class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
-        <button class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
-      </div>
     </section>
 
     <!-- ============ MODES ============ -->
     <section class="view" id="view-modes" aria-labelledby="modesTitle">
       <h2 class="section-title" id="modesTitle">Game Modes</h2>
-      <p class="section-sub">Seven distinct ways to play. Pick one and jump straight into the arena.</p>
+      <p class="section-sub">Eleven distinct ways to play. Pick one and jump straight into the arena.</p>
       <div class="mode-grid mode-grid-lg" id="allModes"></div>
     </section>
 
@@ -236,7 +246,7 @@
         </article>
         <article class="card">
           <h3>📱 Mobile Controls</h3>
-          <p><strong>Swipe</strong> anywhere on the board to change direction, or use the on-screen <strong>D-pad</strong> below the board. Buttons are sized for thumbs and the board scales to fit any screen — rotate your phone to landscape for the biggest view.</p>
+          <p><strong>Swipe</strong> anywhere on the board to change direction, or use the on-screen <strong>D-pad</strong> right under the board — hold a button to keep turning. The centre button pauses and resumes. Buttons are sized for thumbs and the board scales to fit any screen; rotate your phone to landscape to play with the D-pad beside the board.</p>
         </article>
         <article class="card">
           <h3>🕹️ Game Modes</h3>
@@ -248,6 +258,10 @@
             <li><strong>Survival</strong> — no bonus food, brutal acceleration, 1.5× points.</li>
             <li><strong>Obstacle</strong> — navigate around scattered blocks.</li>
             <li><strong>Endless</strong> — wrap-around board that never stops speeding up.</li>
+            <li><strong>Classic Nokia</strong> — monochrome LCD board, gentle pace, no extras.</li>
+            <li><strong>Color Rush</strong> — eat only the target colour; wrong fruit breaks your combo.</li>
+            <li><strong>Speed Run</strong> — first to 150 points wins; the clock is your score.</li>
+            <li><strong>Treasure Hunt</strong> — ten chests, 70 points each. Collect them all.</li>
           </ul>
         </article>
       </div>
@@ -333,6 +347,7 @@
           <p>See your selected skin &amp; board before you commit.</p>
           <div class="preview-actions">
             <button class="btn btn-primary" id="applyLookBtn">✅ Apply Look</button>
+            <button class="btn btn-ghost" id="surpriseBtn">🎲 Surprise Me</button>
             <button class="btn btn-ghost" id="resetLookBtn">↺ Reset</button>
           </div>
         </div>
@@ -393,11 +408,18 @@
             </div>
             <div>
               <h4>📱 Touch</h4>
-              <p class="muted">Swipe anywhere on the board, or use the D-pad below the board. The D-pad supports touch-and-hold with fast repeat for one-handed play.</p>
+              <p class="muted">Swipe anywhere on the board, or use the D-pad under the board. The D-pad supports touch-and-hold with fast repeat for one-handed play, and its centre button pauses.</p>
               <label class="field" style="margin-top:.6rem"><span>D-pad Size</span>
                 <select id="setDpadSize">
-                  <option value="normal" selected>Normal (64px)</option>
-                  <option value="large">Large (76px)</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="large">Large</option>
+                </select>
+              </label>
+              <label class="field"><span>Show D-pad</span>
+                <select id="setDpadShow">
+                  <option value="auto" selected>Auto — phones, tablets &amp; small screens</option>
+                  <option value="always">Always (also on desktop)</option>
+                  <option value="never">Never — swipe only</option>
                 </select>
               </label>
               <label class="check-field"><input type="checkbox" id="setVibration" checked> <span>Vibration feedback on eat / crash (where supported)</span></label>
@@ -421,7 +443,7 @@
 
         <!-- 6. GAMEPLAY -->
         <div class="tab-panel card" id="tab-gameplay" role="tabpanel" aria-labelledby="tabbtn-gameplay" hidden>
-          <div class="panel-head"><h3>Gameplay</h3><p>Speed, board size, borders and animation intensity. Applies to the next run.</p></div>
+          <div class="panel-head"><h3>Gameplay</h3><p>Speed and board size apply to the next run; grid, movement, borders and effects change instantly.</p></div>
           <label class="field"><span>Snake Speed</span>
             <input type="range" id="setSpeed" min="1" max="10" step="1" aria-label="Snake speed">
             <small class="field-hint">Level <output id="setSpeedVal">4</output> — higher is faster</small>
@@ -436,6 +458,7 @@
             </select>
           </label>
           <label class="check-field"><input type="checkbox" id="setGrid"> <span>Show board grid</span></label>
+          <label class="check-field"><input type="checkbox" id="setSmooth" checked> <span>Smooth snake movement (slides between cells)</span></label>
           <label class="field"><span>Board Border</span>
             <select id="setBorder">
               <option value="neon" selected>Neon Glow</option>

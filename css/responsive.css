@@ -16,8 +16,10 @@
   .nav-link{padding:.7rem .8rem}
   .nav-inner{flex-wrap:wrap}
   .nav-actions{margin-left:0}
-  .arena{grid-template-columns:1fr}
-  .board-wrap{order:-1}
+  .arena{grid-template-columns:1fr;grid-template-areas:'mini' 'board' 'dpad' 'hud' 'side'}
+  .mini-hud{display:grid}
+  /* Score / Best / Level / Combo / Time are mirrored in the strip above the board */
+  .hud-mini{display:none}
   .hud-grid{grid-template-columns:repeat(3,1fr)}
   .arena-buttons{grid-template-columns:repeat(4,1fr)}
   .dpad{display:grid}
@@ -42,12 +44,16 @@
   .overlay-card h3{font-size:1.3rem}
 }
 
-/* Landscape phones: board on the left, HUD beside it */
+/* Landscape phones: board on the left, score strip + D-pad beside it */
 @media (max-height:520px) and (orientation:landscape){
-  .arena{grid-template-columns:minmax(0,1fr) 230px}
-  .board-wrap{order:0;max-height:calc(100vh - 140px)}
-  #gameCanvas{max-height:calc(100vh - 160px);width:auto;margin:0 auto}
+  .arena{grid-template-columns:minmax(0,1fr) 230px;grid-template-areas:'board mini' 'board dpad' 'board hud'}
+  /* Size the frame (not just the canvas) so the border hugs the board */
+  .board-wrap{width:min(100%, calc(100vh - 140px));max-height:none;margin:0 auto}
+  #gameCanvas{width:100%;height:auto;max-height:none;margin:0}
   .side-panel{display:none}
+  .hud-mini,.mode-info{display:none}
+  .mini-hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr))}
+  .dpad[data-show="auto"]{display:grid}
   .dpad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);margin-top:.5rem}
   .hero{padding:1rem .5rem}
   .hero-sub{font-size:.95rem}
@@ -85,4 +91,14 @@
   .dpad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);margin-top:.3rem}
   .dpad[data-size="large"]{grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,62px)}
   .dpad-btn{font-size:1.1rem;border-radius:14px}
+}
+
+/* Touch devices of any size (tablets, touch laptops) get the D-pad in auto mode */
+@media (hover:none) and (pointer:coarse){
+  .dpad[data-show="auto"]{display:grid}
+}
+
+/* Phones & tablets in portrait: shrink the board if needed so the board and the D-pad share one screen */
+@media (max-width:900px) and (pointer:coarse){
+  .board-wrap{width:min(100%, max(260px, calc(100vh - 410px)));margin:0 auto}
 }

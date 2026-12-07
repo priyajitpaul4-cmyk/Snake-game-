@@ -51,8 +51,10 @@ const AudioEngine = (() => {
       musicBus.gain.setValueAtTime(musicVol * 0.55, ctx.currentTime);
       master.gain.setValueAtTime(muted ? 0 : 0.9, ctx.currentTime);
     }
-    if (musicOn && !musicTimer) startMusic();
+    // Music only ever starts once a user gesture has unlocked audio
+    // (see unlock() below); never create the context before that.
     if (!musicOn) stopMusic();
+    else if (ctx && !musicTimer) startMusic();
   }
 
   function tone(opts) {
@@ -169,7 +171,10 @@ const AudioEngine = (() => {
     eatCoin()      { tone({ freq: 988, dur: .06, type:'square', vol:.4 }); tone({ freq: 1319, dur: .22, delay:.06, type:'square', vol:.4 }); },
     eatBonus()     { [1319, 1568, 2093, 2637].forEach((f,i) => tone({ freq:f, dur:.12, delay:i*.06, type:'sine', vol:.4 })); },
     eatTreasure()  { [523, 784, 1047, 1568, 2093].forEach((f,i) => tone({ freq:f, dur:.14, delay:i*.07, type:'triangle', vol:.4 })); noise({ dur:.1, vol:.12, freq:8000, delay:.2 }); },
+    eatRush()      { tone({ freq: 880, slideTo: 1760, dur: .1, type:'square', vol:.35 }); },
     eatWrong()     { tone({ freq: 220, slideTo: 130, dur: .22, type:'sawtooth', vol:.4 }); },
+    combo()        { tone({ freq: 1175, dur: .07, type:'triangle', vol:.35 }); tone({ freq: 1568, dur: .1, delay:.06, type:'triangle', vol:.35 }); },
+    bonusAppear()  { [1568, 2093].forEach((f,i) => tone({ freq:f, dur:.09, delay:i*.07, type:'sine', vol:.3 })); },
     skinSelect()   { tone({ freq: 1047, dur: .07, type:'sine', vol:.35 }); tone({ freq: 1568, dur: .12, delay:.06, type:'sine', vol:.35 }); },
     themeSelect()  { tone({ freq: 659, dur: .08, type:'triangle', vol:.35 }); tone({ freq: 988, dur: .1, delay:.07, type:'triangle', vol:.35 }); tone({ freq: 1319, dur: .12, delay:.14, type:'triangle', vol:.35 }); },
     apply()        { tone({ freq: 880, dur: .1, type:'triangle', vol:.4 }); tone({ freq: 1175, dur: .15, delay:.08, type:'triangle', vol:.4 }); },
@@ -181,7 +186,7 @@ const AudioEngine = (() => {
   const EAT_SOUND = {
     apple: 'eatApple', golden: 'eatGolden', strawberry: 'eatStrawberry', cherry: 'eatCherry',
     diamond: 'eatDiamond', star: 'eatStar', orb: 'eatOrb', rainbow: 'eatRainbow',
-    mystery: 'eatMystery', coin: 'eatCoin', bonus: 'eatBonus', treasure: 'eatTreasure'
+    mystery: 'eatMystery', coin: 'eatCoin', bonus: 'eatBonus', treasure: 'eatTreasure', rush: 'eatRush'
   };
 
   function play(name) { if (sfx[name]) sfx[name](); }
@@ -197,8 +202,21 @@ const AudioEngine = (() => {
     return muted;
   }
 
+  /* Browsers only allow audio after a user gesture: the first tap or
+     key press creates the context and starts the music. */
+  function unlock() {
+    const c = ensureCtx();
+    if (c && musicOn && !musicTimer) startMusic();
+  }
+
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    ['pointerdown', 'keydown', 'touchend'].forEach(evt => {
+      window.addEventListener(evt, unlock, { passive: true });
+    });
+  }
+
   return { configure, play, playEat, startMusic, stopMusic, toggleMute,
-           ensureCtx, isMusicOn: () => musicOn, isMuted: () => muted };
+           ensureCtx, unlock, isMusicOn: () => musicOn, isMuted: () => muted };
 })();
 
 if (typeof window !== 'undefined') window.AudioEngine = AudioEngine;

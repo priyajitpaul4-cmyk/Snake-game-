@@ -102,10 +102,22 @@
       food: s.food,
       grid: s.grid,
       fx: s.fx || 'full',
+      smooth: s.smooth !== false,
       boardTheme: s.boardTheme || 'dark-arcade',
-      customColors: { bg1: s.customBg1, bg2: s.customBg2, grid: s.customGrid }
+      customColors: { bg1: s.customBg1, bg2: s.customBg2, grid: 'auto' }
     });
     applyBoardFrame();
+  }
+
+  /* Options that can change without restarting the current run. */
+  function applyLiveGameOptions() {
+    var s = Store.getSettings();
+    game.configure({ grid: s.grid, fx: s.fx || 'full', smooth: s.smooth !== false });
+  }
+
+  function applyDpadVisibility() {
+    var dpad = qs('#dpad');
+    if (dpad) dpad.setAttribute('data-show', Store.getSettings().dpadShow || 'auto');
   }
 
   function themeName(id) {
@@ -172,8 +184,15 @@
     var active = game.isActive();
     var curScore = active ? game.getState().score : 0;
     if (active && curScore >= 30) {
+      // Hold the run while the question is on screen
+      var wasPaused = game.isPaused();
+      if (!wasPaused) game.setPaused(true);
       UI.confirmModal('Restart run?', 'Your current score of ' + curScore + ' will be lost. Restart anyway?').then(function (ok) {
         if (ok) doStart();
+        else if (!wasPaused && game.isActive()) {
+          game.setPaused(false);
+          qs('#pauseBtn').textContent = '⏸ Pause';
+        }
       });
       return;
     }
@@ -228,18 +247,68 @@
     else if (!qs('#overlayPause').hidden) togglePause();
   }
 
+  /* D-pad centre button: pause/resume during a run, otherwise start. */
+  function handleCenter() {
+    if (game && game.isActive()) togglePause();
+    else handleEnter();
+  }
+
+  /* Stops a pending 3-2-1 countdown. Returns true if one was running. */
+  function cancelCountdown() {
+    var cd = qs('#countdownEl');
+    if (!cd || cd.hidden) return false;
+    countdownToken++; // the pending interval sees the new token and stops itself
+    cd.hidden = true;
+    showStartOverlay();
+    return true;
+  }
+
+  /* Leaving the arena (or hiding the tab) mid-run holds the game: a pending
+     countdown is cancelled and a live run is paused, so it never plays on unseen. */
+  function holdRun() {
+    if (!game) return;
+    if (cancelCountdown()) return;
+    if (!game.isActive() || game.isPaused()) return;
+    game.setPaused(true);
+    qs('#overlayPause').hidden = false;
+    qs('#pauseBtn').textContent = '▶ Resume';
+    var center = qs('#dpadCenter');
+    if (center) center.textContent = '▶';
+  }
+
   /* ---------- Game callbacks ---------- */
+  /* Writes one value into every element that mirrors it (HUD + mobile strip). */
+  function put(ids, value) {
+    for (var i = 0; i < ids.length; i++) {
+      var el = qs(ids[i]);
+      if (el) el.textContent = value;
+    }
+  }
+
   function onHud(h) {
-    qs('#scoreVal').textContent = h.score;
-    qs('#highVal').textContent = h.best;
-    qs('#foodVal').textContent = h.food;
-    qs('#levelVal').textContent = h.level;
-    qs('#lengthVal').textContent = h.length;
-    qs('#comboVal').textContent = '×' + h.comboMult;
-    qs('#speedHudVal').textContent = h.speed;
-    var row = qs('#timerRow');
-    if (h.timeLeft === null || h.timeLeft === undefined) { row.hidden = true; }
-    else { row.hidden = false; qs('#timerVal').textContent = h.timeLeft; }
+    put(['#scoreVal', '#miniScore'], h.score);
+    put(['#highVal', '#miniBest'], h.best);
+    put(['#foodVal'], h.food);
+    put(['#levelVal', '#miniLevel'], h.level);
+    put(['#lengthVal'], h.length);
+    put(['#comboVal', '#miniCombo'], '×' + h.comboMult);
+    put(['#speedHudVal'], h.speed);
+
+    var bar = qs('#comboBar');
+    if (bar) bar.style.transform = 'scaleX(' + Math.max(0, Math.min(1, h.comboFrac || 0)).toFixed(3) + ')';
+
+    var timed = h.timeLeft !== null && h.timeLeft !== undefined;
+    qs('#timerRow').hidden = !timed;
+    qs('#miniTimerWrap').hidden = !timed;
+    if (timed) put(['#timerVal', '#miniTimer'], h.timeLeft);
+
+    var chests = h.treasureLeft !== null && h.treasureLeft !== undefined;
+    qs('#chestRow').hidden = !chests;
+    if (chests) put(['#chestVal'], h.treasureLeft);
+
+    if (h.boardTheme) qs('#hudThemeChip').textContent = '🧱 ' + themeName(h.boardTheme);
+    if (h.skin) qs('#hudSkinChip').textContent = '🎨 ' + skinName(h.skin);
+
     var rush = qs('#rushChip');
     if (h.targetColor) {
       rush.hidden = false;
@@ -258,6 +327,15 @@
     else buzz(25);
   }
 
+  function onCombo(mult) {
+    AudioEngine.play('combo');
+    if (mult >= 4) UI.toast('🔥 Combo <strong>×' + mult + '</strong> — keep it going!');
+  }
+
+  function onBonus() {
+    AudioEngine.play('bonusAppear');
+  }
+
   function onLevelUp(level) {
     AudioEngine.play('level');
     buzz([30, 30, 30]);
@@ -269,9 +347,15 @@
   }
 
   function onGameOver(result) {
-    AudioEngine.play('hit');
-    buzz([90, 60, 90]);
-    window.setTimeout(function () { AudioEngine.play(result.reason === 'win' ? 'gameWin' : 'over'); }, 450);
+    var won = result.reason === 'win' || result.reason === 'clear';
+    if (won) {
+      buzz([30, 30, 30, 30, 30]);
+      window.setTimeout(function () { AudioEngine.play('gameWin'); }, 150);
+    } else {
+      AudioEngine.play('hit');
+      buzz([90, 60, 90]);
+      window.setTimeout(function () { AudioEngine.play('over'); }, 450);
+    }
 
     var rec = Store.recordGame(result);
     handleDailyResult(result);
@@ -285,7 +369,8 @@
     UI.renderAll();
     renderProfileStrip();
 
-    qs('#overTitle').textContent = result.reason === 'win' ? 'Speed Run Complete!'
+    qs('#overTitle').textContent = result.reason === 'clear' ? 'Board Cleared!'
+      : result.reason === 'win' ? (result.mode === 'treasure' ? 'Treasure Hunt Complete!' : 'Speed Run Complete!')
       : result.reason === 'time' ? "Time's Up!" : 'Game Over';
     qs('#newBestBadge').hidden = !rec.newBest;
     qs('#overStats').innerHTML =
@@ -449,12 +534,14 @@
     for (var gx = cell; gx < W; gx += cell) { ctx2.beginPath(); ctx2.moveTo(gx, 0); ctx2.lineTo(gx, H); ctx2.stroke(); }
     for (var gy = cell; gy < H; gy += cell) { ctx2.beginPath(); ctx2.moveTo(0, gy); ctx2.lineTo(W, gy); ctx2.stroke(); }
 
-    // Food (apple, gently pulsing)
+    // Food (the favourite food if one is chosen, gently pulsing)
+    var fav = Store.getSettings().food;
+    var foodGlyph = (fav && fav !== 'random' && FOOD_GLYPH[fav]) || '🍎';
     ctx2.font = '34px serif';
     ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
     ctx2.shadowColor = theme.foodGlow || '#F87171';
     ctx2.shadowBlur = 14;
-    ctx2.fillText('🍎', W * 0.78, H * 0.32);
+    ctx2.fillText(foodGlyph, W * 0.78, H * 0.32);
     ctx2.shadowBlur = 0;
 
     // Snake — six segments along a wavy path, head facing right
@@ -505,6 +592,7 @@
     var applied = Store.getSettings().skin;
     var look = ensurePending();
     container.innerHTML = '';
+    put(['#skinCount'], Object.keys(window.SKINS).length + ' designs');
     Object.keys(window.SKINS).forEach(function (id) {
       var skin = window.SKINS[id];
       var card = document.createElement('button');
@@ -532,6 +620,7 @@
     var applied = Store.getSettings().boardTheme || 'dark-arcade';
     var look = ensurePending();
     container.innerHTML = '';
+    put(['#themeCount'], (Object.keys(window.BOARD_THEMES).length - 1) + ' themes + custom');
     Object.keys(window.BOARD_THEMES).forEach(function (id) {
       if (id === 'custom') return; // custom is activated via colour pickers
       var theme = window.BOARD_THEMES[id];
@@ -581,6 +670,20 @@
     renderThemeGallery();
     drawPreview();
     AudioEngine.play('click');
+  }
+
+  /* Random skin + board in the preview; nothing is saved until Apply Look. */
+  function surpriseMe() {
+    var lk = ensurePending();
+    var skins = Object.keys(window.SKINS);
+    var themes = Object.keys(window.BOARD_THEMES).filter(function (id) { return id !== 'custom'; });
+    lk.skin = skins[Math.floor(Math.random() * skins.length)];
+    lk.theme = themes[Math.floor(Math.random() * themes.length)];
+    AudioEngine.play('themeSelect');
+    renderSkinGallery();
+    renderThemeGallery();
+    drawPreview();
+    UI.toast('🎲 <strong>' + UI.escapeHtml(skinName(lk.skin)) + '</strong> on <strong>' + UI.escapeHtml(themeName(lk.theme)) + '</strong> — press Apply Look to keep it.');
   }
 
   function renderFoodGallery() {
@@ -701,6 +804,7 @@
     s.speed = +qs('#setSpeed').value;
     s.boardSize = +qs('#setBoard').value;
     s.grid = qs('#setGrid').checked;
+    s.smooth = qs('#setSmooth').checked;
     s.boardBorder = qs('#setBorder').value;
     s.fx = qs('#setFx').value;
     s.food = qs('#setFood').value;
@@ -710,6 +814,7 @@
     s.musicVol = Math.round(audio.musicVol * 100);
     s.theme = qs('#setTheme').value;
     s.dpadSize = qs('#setDpadSize').value;
+    s.dpadShow = qs('#setDpadShow').value;
     s.vibration = qs('#setVibration').checked;
     Store.save();
     AudioEngine.configure(audio);
@@ -717,7 +822,9 @@
     updateSoundIcon();
     var dpad = qs('#dpad');
     if (dpad) dpad.setAttribute('data-size', s.dpadSize);
+    applyDpadVisibility();
     applyBoardFrame();
+    applyLiveGameOptions();
     syncGameOptions();
   }
 
@@ -727,6 +834,7 @@
     qs('#setSpeedVal').textContent = s.speed;
     qs('#setBoard').value = String(s.boardSize);
     qs('#setGrid').checked = !!s.grid;
+    qs('#setSmooth').checked = s.smooth !== false;
     qs('#setBorder').value = s.boardBorder || 'neon';
     qs('#setFx').value = s.fx || 'full';
     qs('#setSound').checked = !!s.sound;
@@ -735,6 +843,7 @@
     qs('#setSfxVol').value = s.sfxVol;
     qs('#setTheme').value = s.theme;
     qs('#setDpadSize').value = s.dpadSize || 'normal';
+    qs('#setDpadShow').value = s.dpadShow || 'auto';
     qs('#setVibration').checked = s.vibration !== false;
     qs('#setNickname').value = s.nickname;
     qs('#chipName').textContent = s.nickname;
@@ -742,6 +851,7 @@
     qs('#customBg2').value = s.customBg2 || '#101B30';
     var dpad = qs('#dpad');
     if (dpad) dpad.setAttribute('data-size', s.dpadSize || 'normal');
+    applyDpadVisibility();
   }
 
   function exportStats() {
@@ -763,6 +873,13 @@
       Store.init();
       var s = Store.getSettings();
 
+      // First visit with "reduce motion" requested: start with effects toned down
+      if (Store.isFresh() && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        s.fx = 'low';
+        s.smooth = false;
+        Store.save();
+      }
+
       applyTheme(s.theme);
       AudioEngine.configure({
         sfxVol: s.sfxVol / 100, musicVol: s.musicVol / 100,
@@ -773,10 +890,14 @@
       game = createGame(qs('#gameCanvas'), {
         onHud: onHud,
         onEat: onEat,
+        onCombo: onCombo,
+        onBonus: onBonus,
         onLevelUp: onLevelUp,
         onGameOver: onGameOver,
         getBest: function () { return Store.getStats().best; }
       });
+      // Test seam: lets the headless UI tests drive and inspect a run.
+      if (window.__SNAKE_DEBUG__) window.__snakeGame = game;
 
       // Navigation
       qsa('[data-nav]').forEach(function (el) {
@@ -850,6 +971,7 @@
         qs('#speedHudVal').textContent = v;
         qs('#setSpeed').value = v;
         qs('#setSpeedVal').textContent = v;
+        game.configure({ speed: v }); // takes effect immediately, even mid-run
       });
 
       // Daily challenge
@@ -865,32 +987,51 @@
         onDirection: function (x, y) { game.queueDirection(x, y); },
         onPause: togglePause,
         onStart: handleEnter,
-        onCenter: handleEnter,
+        onCenter: handleCenter,
         onMute: toggleMute,
         onFullscreen: toggleFullscreen,
         vibration: function () { return Store.getSettings().vibration !== false; },
         onEscape: function () {
+          // (dialogs handle their own Escape key)
           qs('#navLinks').classList.remove('open');
-          qs('#modalOverlay').hidden = true;
         }
       });
 
       // Auto-pause on tab switch
       document.addEventListener('visibilitychange', function () {
-        if (document.hidden && game && game.isActive() && !game.isPaused()) {
+        if (!document.hidden) return;
+        if (cancelCountdown()) return;
+        if (game && game.isActive() && !game.isPaused()) {
           togglePause();
           UI.toast('⏸ Auto-paused while you were away.');
         }
       });
 
+      // Leaving the arena through any link or button holds the run
+      UI.onLeavePlay(holdRun);
+
       // Live settings wiring
-      ['#setSpeed', '#setBoard', '#setGrid', '#setBorder', '#setFx', '#setFood',
+      ['#setSpeed', '#setBoard', '#setGrid', '#setSmooth', '#setBorder', '#setFx', '#setFood',
        '#setSound', '#setMusic', '#setMusicVol', '#setSfxVol', '#setTheme',
-       '#setDpadSize', '#setVibration'].forEach(function (sel) {
+       '#setDpadSize', '#setDpadShow', '#setVibration'].forEach(function (sel) {
         var el = qs(sel);
         if (!el) return;
         el.addEventListener('input', applySettingsFromUI);
         el.addEventListener('change', applySettingsFromUI);
+      });
+
+      // After a mouse/touch change, hand the keyboard back to the game:
+      // arrow keys on a focused slider or select would otherwise not steer.
+      qsa('#view-settings select, #view-settings input, #view-play select, #view-play input').forEach(function (el) {
+        if (el.type === 'text') return;
+        var usedPointer = false;
+        el.addEventListener('pointerdown', function () { usedPointer = true; });
+        el.addEventListener('keydown', function () { usedPointer = false; });
+        el.addEventListener('change', function () {
+          if (!usedPointer) return;
+          usedPointer = false;
+          el.blur();
+        });
       });
       qs('#testSoundBtn').addEventListener('click', function () {
         AudioEngine.ensureCtx();
@@ -910,9 +1051,10 @@
         });
       });
 
-      // Apply / reset look
+      // Apply / reset / randomise look
       qs('#applyLookBtn').addEventListener('click', applyLook);
       qs('#resetLookBtn').addEventListener('click', resetLook);
+      qs('#surpriseBtn').addEventListener('click', surpriseMe);
 
       // Tabs
       initTabs();

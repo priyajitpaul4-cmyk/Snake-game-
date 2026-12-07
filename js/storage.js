@@ -26,11 +26,13 @@ const Store = (() => {
       boardTheme: 'dark-arcade',
       boardBorder: 'neon',
       fx: 'full',
+      smooth: true,
       vibration: true,
       dpadSize: 'normal',
+      dpadShow: 'auto',
       customBg1: '#0D1526',
       customBg2: '#101B30',
-      customGrid: 'rgba(148,163,184,0.14)'
+      customGrid: 'auto'
     },
     stats: {
       games: 0,
@@ -59,6 +61,7 @@ const Store = (() => {
   };
 
   let data = null;
+  let fresh = true; // true until init() finds saved data
 
   function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
 
@@ -82,6 +85,7 @@ const Store = (() => {
   function init() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
+    fresh = !saved;
     data = merge(DEFAULTS, saved || {});
     save();
     return data;
@@ -95,6 +99,7 @@ const Store = (() => {
   function get() { return data; }
   function getSettings() { return data.settings; }
   function getStats() { return data.stats; }
+  function isFresh() { return fresh; }
 
   /* Record a finished game. Returns { newBest:boolean }. */
   function recordGame(result) {
@@ -173,7 +178,7 @@ const Store = (() => {
     return JSON.stringify(payload, null, 2);
   }
 
-  return { init, save, get, getSettings, getStats, recordGame, resetProgress, resetSettings, recordDailyWin, recordSkinUse, exportJSON, DEFAULTS };
+  return { init, save, get, getSettings, getStats, isFresh, recordGame, resetProgress, resetSettings, recordDailyWin, recordSkinUse, exportJSON, DEFAULTS };
 })();
 
 if (typeof window !== 'undefined') window.Store = Store;

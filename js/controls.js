@@ -12,9 +12,42 @@ const Controls = (() => {
   };
   const DIR = { up: {x:0,y:-1}, down: {x:0,y:1}, left: {x:-1,y:0}, right: {x:1,y:0} };
 
+  /* True while the user is typing in / adjusting a form control, or
+     while a dialog owns the keyboard — game shortcuts must not fire then. */
+  function isTyping(target) {
+    if (!target || !target.tagName) return false;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable === true;
+  }
+
+  function dialogOpen() {
+    const overlay = document.getElementById('modalOverlay');
+    return !!overlay && !overlay.hidden;
+  }
+
+  /* Game shortcuts only apply while the arena (Play view) is on screen. */
+  function arenaActive() {
+    const view = document.getElementById('view-play');
+    return !!view && view.classList.contains('active');
+  }
+
   function initKeyboard(handlers) {
     window.addEventListener('keydown', (ev) => {
+      if (isTyping(ev.target) || dialogOpen()) return;
+      // D-pad buttons handle their own Enter / Space
+      if (ev.target && ev.target.closest && ev.target.closest('.dpad')) return;
+
       const code = ev.code;
+      if (!arenaActive()) {
+        // Elsewhere only Escape (close menu) and M (mute) do anything
+        if (code === 'Escape') handlers.onEscape();
+        else if (code === 'KeyM') handlers.onMute();
+        return;
+      }
+      // Links and buttons keep their native Enter / Space behaviour
+      if ((code === 'Enter' || code === 'Space') && ev.target && ev.target.closest &&
+          ev.target.closest('a[href], button, summary, [role="button"]')) return;
+
       if (KEYMAP[code]) {
         ev.preventDefault();
         const d = DIR[KEYMAP[code]];

@@ -19,26 +19,26 @@ const MODES = [
   { id: 'nokia',      name: 'Classic Nokia',   emoji: '📺', tag: 'RETRO',   walls: 'deadly', accel: 0.75, speedBonus: -1, timeLimit: 0, scoreMult: 1,   bonus: false, obstacles: false, endless: false, theme: 'lcd',    slowStart: 1.25, desc: 'The 2000 vibe: monochrome LCD board, gentle pace, walls, no extras.' },
   { id: 'colorrush',  name: 'Color Rush',      emoji: '🎨', tag: 'RUSH',    walls: 'wrap',   accel: 1.20, speedBonus: 1, timeLimit: 0,  scoreMult: 1,   bonus: false, obstacles: false, endless: false, colorRush: true, desc: 'Eat only the target colour! Wrong fruit breaks your combo and costs points.' },
   { id: 'speedrun',   name: 'Speed Run',       emoji: '🏁', tag: 'RUN',     walls: 'deadly', accel: 1.00, speedBonus: 0, timeLimit: 0,  scoreMult: 1,   bonus: true,  obstacles: false, endless: false, winScore: 150, desc: 'First to 150 points wins. The clock keeps running — how fast can you get there?' },
-  { id: 'treasure',   name: 'Treasure Hunt',   emoji: '💎', tag: 'LOOT',    walls: 'wrap',   accel: 1.10, speedBonus: 0, timeLimit: 0,  scoreMult: 1,   bonus: false, obstacles: false, endless: false, treasure: true, desc: 'Only treasure chests spawn. Every one is worth 70 points. Hoard fast.' }
+  { id: 'treasure',   name: 'Treasure Hunt',   emoji: '💎', tag: 'LOOT',    walls: 'wrap',   accel: 1.10, speedBonus: 0, timeLimit: 0,  scoreMult: 1,   bonus: false, obstacles: false, endless: false, treasure: true, desc: 'Only treasure chests spawn — 70 points each. Collect all ten to win.' }
 ];
 
 /* ---------- SKINS (15) ---------- */
 const SKINS = {
   nokia:    { name: 'Classic Nokia Green', head: '#8BAC0F', from: '#8BAC0F', to: '#306230', eye: '#0F380F', glow: 'rgba(139,172,15,.55)', fx: 'matte',   particle: '#8BAC0F', desc: 'The monochrome legend. Green on green, like it never left 2000.' },
   neon:     { name: 'Neon Green',          head: '#A3E635', from: '#A3E635', to: '#16A34A', eye: '#0B1220', glow: 'rgba(163,230,53,.55)', fx: 'sheen',   particle: '#A3E635', desc: 'Arcade cabinet neon — bright, electric, impossible to ignore.' },
-  blue:     { name: 'Electric Blue',       head: '#38BDF8', from: '#38BDF8', to: '#1D4ED8', eye: '#0B1220', glow: 'rgba(56,189,248,.6)',  fx: 'electric',particle: '#7DD3FC', desc: 'High-voltage cyan-blue with crackling energy arcs.' },
-  fire:     { name: 'Fire Red',            head: '#F87171', from: '#FB7185', to: '#B91C1C', eye: '#1F0404', glow: 'rgba(248,113,113,.6)', fx: 'pulsing', particle: '#FCA5A5', desc: 'A serpent of living flame. Flickers hotter as you grow.' },
+  blue:     { name: 'Electric Blue',       head: '#38BDF8', from: '#38BDF8', to: '#1D4ED8', eye: '#0B1220', glow: 'rgba(56,189,248,.6)',  fx: 'electric',particle: '#7DD3FC', trail: '#BAE6FD', desc: 'High-voltage cyan-blue with crackling energy arcs.' },
+  fire:     { name: 'Fire Red',            head: '#F87171', from: '#FB7185', to: '#B91C1C', eye: '#1F0404', glow: 'rgba(248,113,113,.6)', fx: 'pulsing', particle: '#FCA5A5', trail: '#FDBA74', desc: 'A serpent of living flame. Flickers hotter as you grow.' },
   golden:   { name: 'Golden Snake',        head: '#FDE68A', from: '#FDE047', to: '#B45309', eye: '#451A03', glow: 'rgba(253,224,71,.65)', fx: 'sheen',   particle: '#FDE68A', desc: '24-karat scales with a blinding royal sheen.' },
-  galaxy:   { name: 'Purple Galaxy',       head: '#C084FC', from: '#A855F7', to: '#4C1D95', eye: '#2E1065', glow: 'rgba(192,132,252,.6)', fx: 'pulsing', particle: '#E9D5FF', desc: 'Nebula swirls and stardust trailing every segment.' },
-  rainbow:  { name: 'Rainbow Snake',       head: '#F8FAFC', from: '#F43F5E', to: '#3B82F6', eye: '#0B1220', glow: 'rgba(255,255,255,.5)', fx: 'rainbow', particle: '#F0ABFC', rainbow: true, desc: 'Full spectrum, endlessly shifting. Pure dopamine.' },
+  galaxy:   { name: 'Purple Galaxy',       head: '#C084FC', from: '#A855F7', to: '#4C1D95', eye: '#2E1065', glow: 'rgba(192,132,252,.6)', fx: 'pulsing', particle: '#E9D5FF', trail: '#E9D5FF', desc: 'Nebula swirls and stardust trailing every segment.' },
+  rainbow:  { name: 'Rainbow Snake',       head: '#F8FAFC', from: '#F43F5E', to: '#3B82F6', eye: '#0B1220', glow: 'rgba(255,255,255,.5)', fx: 'rainbow', particle: '#F0ABFC', trail: 'rainbow', rainbow: true, desc: 'Full spectrum, endlessly shifting. Pure dopamine.' },
   cyan:     { name: 'Cyan Glow',           head: '#22D3EE', from: '#22D3EE', to: '#0E7490', eye: '#082F3A', glow: 'rgba(34,211,238,.65)', fx: 'sheen',   particle: '#A5F3FC', desc: 'Laboratory-grade cyan with a cool ice-blue halo.' },
-  toxic:    { name: 'Toxic Snake',         head: '#D9F99D', from: '#84CC16', to: '#3F6212', eye: '#1A2E05', glow: 'rgba(132,204,22,.6)',  fx: 'pulsing', particle: '#D9F99D', desc: 'Radioactive venom drip. Handle with gloves.' },
-  lava:     { name: 'Lava Snake',          head: '#FB923C', from: '#F97316', to: '#7C2D12', eye: '#2A0A02', glow: 'rgba(249,115,22,.65)', fx: 'pulsing', particle: '#FDBA74', desc: 'Molten core with magma veins. Burns the board.' },
-  ice:      { name: 'Ice Snake',           head: '#E0F2FE', from: '#BAE6FD', to: '#0C4A6E', eye: '#082F3A', glow: 'rgba(186,230,253,.65)',fx: 'matte',   particle: '#E0F2FE', desc: 'Glacial scales that hum in sub-zero silence.' },
+  toxic:    { name: 'Toxic Snake',         head: '#D9F99D', from: '#84CC16', to: '#3F6212', eye: '#1A2E05', glow: 'rgba(132,204,22,.6)',  fx: 'pulsing', particle: '#D9F99D', trail: '#BEF264', desc: 'Radioactive venom drip. Handle with gloves.' },
+  lava:     { name: 'Lava Snake',          head: '#FB923C', from: '#F97316', to: '#7C2D12', eye: '#2A0A02', glow: 'rgba(249,115,22,.65)', fx: 'lava',    particle: '#FDBA74', trail: '#FDE68A', desc: 'Molten core with magma veins. Burns the board.' },
+  ice:      { name: 'Ice Snake',           head: '#E0F2FE', from: '#BAE6FD', to: '#0C4A6E', eye: '#082F3A', glow: 'rgba(186,230,253,.65)',fx: 'matte',   particle: '#E0F2FE', trail: '#F0F9FF', outline: 'rgba(15,23,42,0.38)', desc: 'Glacial scales that hum in sub-zero silence.' },
   candy:    { name: 'Pink Candy',          head: '#FDA4AF', from: '#F472B6', to: '#9D174D', eye: '#4A0421', glow: 'rgba(244,114,182,.6)', fx: 'sheen',   particle: '#FBCFE8', desc: 'Sugar-coated swirl straight from the candy store.' },
-  chrome:   { name: 'Chrome Snake',        head: '#F1F5F9', from: '#CBD5E1', to: '#334155', eye: '#0F172A', glow: 'rgba(226,232,240,.55)',fx: 'chrome',  particle: '#E2E8F0', desc: 'Polished liquid metal. Reflects everything, feels nothing.' },
-  gradient: { name: 'Galaxy Gradient',      head: '#818CF8', from: '#818CF8', to: '#EC4899', eye: '#1E1B4B', glow: 'rgba(129,140,248,.6)', fx: 'galaxy',  particle: '#C4B5FD', desc: 'Deep-space indigo melting into supernova pink.' },
-  shadow:   { name: 'Shadow Snake',        head: '#475569', from: '#334155', to: '#020617', eye: '#E2E8F0', glow: 'rgba(2,6,23,.75)',     fx: 'matte',   particle: '#64748B', desc: 'A whisper of darkness. Eyes glowing in the void.' }
+  chrome:   { name: 'Chrome Snake',        head: '#F1F5F9', from: '#CBD5E1', to: '#334155', eye: '#0F172A', glow: 'rgba(226,232,240,.55)',fx: 'chrome',  particle: '#E2E8F0', outline: 'rgba(15,23,42,0.38)', desc: 'Polished liquid metal. Reflects everything, feels nothing.' },
+  gradient: { name: 'Galaxy Gradient',      head: '#818CF8', from: '#818CF8', to: '#EC4899', eye: '#1E1B4B', glow: 'rgba(129,140,248,.6)', fx: 'galaxy',  particle: '#C4B5FD', trail: '#C4B5FD', desc: 'Deep-space indigo melting into supernova pink.' },
+  shadow:   { name: 'Shadow Snake',        head: '#475569', from: '#334155', to: '#020617', eye: '#E2E8F0', glow: 'rgba(2,6,23,.75)',     fx: 'matte',   particle: '#64748B', outline: 'rgba(148,163,184,0.5)', desc: 'A whisper of darkness. Eyes glowing in the void.' }
 };
 
 /* ---------- BOARD THEMES (12 + custom) ---------- */
@@ -91,28 +91,34 @@ function createGame(canvas, callbacks) {
   const state = {
     mode: MODES[0],
     grid: 20,
-    snake: [], dir: { x: 1, y: 0 }, dirQueue: [],
+    snake: [], prevSnake: [], dir: { x: 1, y: 0 }, dirQueue: [],
     food: null, bonus: null,
     obstacles: new Set(),
     score: 0, foodEaten: 0, level: 1,
     comboStreak: 0, comboMult: 1, comboTimer: 0,
     bonusCollected: 0, foodsSinceBonus: 0,
     running: false, paused: false, over: false,
-    acc: 0, lastTs: 0, rafId: 0,
+    acc: 0, lastTs: 0, rafId: 0, clock: 0,
     stepMs: 150, baseStepMs: 150,
     elapsed: 0, timeLeft: 0,
     skin: 'neon', foodChoice: 'random', showGrid: true,
     boardTheme: 'dark-arcade',
-    customColors: { bg1: '#0D1526', bg2: '#101B30', grid: 'rgba(148,163,184,0.14)' },
+    customColors: { bg1: '#0D1526', bg2: '#101B30', grid: 'auto' },
     fx: 'full',
+    smooth: true,
     speedSetting: 4,
-    particles: [], shake: 0, pulse: 0,
-    levelFlash: 0, deathWave: 0, celebrate: 0, targetColor: null, rushStreak: 0
+    particles: [], rings: [], trail: [], eatGhost: null,
+    shake: 0, pulse: 0,
+    levelFlash: 0, deathWave: 0, celebrate: 0, targetColor: null, rushStreak: 0,
+    themeFade: 0, prevTheme: null
   };
 
   const COMBO_WINDOW = 2.6;
+  const TREASURE_GOAL = 10; // chests needed to complete a Treasure Hunt
   const RUSH_COLORS = ['#4ADE80', '#FDE047', '#F87171']; // green, yellow, red
   const RUSH_NAMES = ['GREEN', 'YELLOW', 'RED'];
+  // Particle speeds are in grid cells per second (negative = upwards).
+  const POPUP_VY = -2.6, BURST_VY_MIN = -1.8, BURST_VY_SPREAD = 3, DEATH_VY_MIN = -3, DEATH_VY_SPREAD = 4, CONFETTI_VY = 6;
 
   function speedToMs(level) {
     const l = Math.min(10, Math.max(1, level));
@@ -127,12 +133,32 @@ function createGame(canvas, callbacks) {
     return ms;
   }
 
-  /* Resolve active board theme (custom colors merged in). */
+  /* Perceived brightness of a #rgb / #rrggbb colour (0–255). */
+  function luminance(hex) {
+    if (typeof hex !== 'string' || hex.charAt(0) !== '#') return 0;
+    let c = hex.slice(1);
+    if (c.length === 3) c = c.split('').map(ch => ch + ch).join('');
+    if (c.length !== 6) return 0;
+    const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+    if (isNaN(r) || isNaN(g) || isNaN(b)) return 0;
+    return 0.299 * r + 0.587 * g + 0.114 * b;
+  }
+
+  /* Resolve active board theme (custom colors merged in).
+     A custom board picks its own grid colour so lines stay readable
+     on both dark and light palettes. */
   function activeTheme() {
     const t = BOARD_THEMES[state.boardTheme] || BOARD_THEMES['dark-arcade'];
     if (state.boardTheme === 'custom') {
+      const bg1 = state.customColors.bg1 || t.bg1;
+      const bg2 = state.customColors.bg2 || t.bg2;
+      const light = (luminance(bg1) + luminance(bg2)) / 2 > 150;
+      const grid = state.customColors.grid && state.customColors.grid !== 'auto'
+        ? state.customColors.grid
+        : (light ? 'rgba(15,23,42,0.16)' : 'rgba(226,232,240,0.18)');
       return Object.assign({}, t, {
-        bg1: state.customColors.bg1, bg2: state.customColors.bg2, grid: state.customColors.grid
+        bg1: bg1, bg2: bg2, grid: grid,
+        gridStrong: light ? 'rgba(15,23,42,0.4)' : 'rgba(163,230,53,0.4)'
       });
     }
     return t;
@@ -146,6 +172,7 @@ function createGame(canvas, callbacks) {
       { x: Math.floor(g / 2) - 2, y: cy },
       { x: Math.floor(g / 2) - 3, y: cy }
     ];
+    state.prevSnake = state.snake.map(s => ({ x: s.x, y: s.y }));
     state.dir = { x: 1, y: 0 };
     state.dirQueue = [];
     state.score = 0; state.foodEaten = 0; state.level = 1;
@@ -153,7 +180,8 @@ function createGame(canvas, callbacks) {
     state.bonus = null; state.bonusCollected = 0; state.foodsSinceBonus = 0;
     state.elapsed = 0; state.timeLeft = state.mode.timeLimit;
     state.over = false; state.paused = false; state.acc = 0;
-    state.particles = []; state.shake = 0; state.pulse = 0;
+    state.particles = []; state.rings = []; state.trail = []; state.eatGhost = null;
+    state.shake = 0; state.pulse = 0;
     state.levelFlash = 0; state.deathWave = 0; state.celebrate = 0;
     state.rushStreak = 0;
     state.targetColor = state.mode.colorRush ? Math.floor(Math.random() * 3) : null;
@@ -204,7 +232,8 @@ function createGame(canvas, callbacks) {
     const type = pickFoodType();
     state.food = {
       x: cell.x, y: cell.y, type,
-      color: state.mode.colorRush ? Math.floor(Math.random() * 3) : null
+      color: state.mode.colorRush ? Math.floor(Math.random() * 3) : null,
+      spawnAt: state.clock
     };
   }
 
@@ -214,6 +243,7 @@ function createGame(canvas, callbacks) {
     if (!cells.length) return;
     const cell = cells[Math.floor(Math.random() * cells.length)];
     state.bonus = { x: cell.x, y: cell.y, expires: state.elapsed + 7 };
+    if (cb.onBonus) cb.onBonus();
   }
 
   function queueDirection(nx, ny) {
@@ -230,20 +260,39 @@ function createGame(canvas, callbacks) {
 
   function addParticle(x, y, text, color, vy) {
     if (state.particles.length >= particleCap()) return;
-    state.particles.push({ x, y, text, color: color || '#A3E635', life: 0.9, max: 0.9, vy: vy === undefined ? -26 : vy });
+    state.particles.push({ x, y, text, color: color || '#A3E635', life: 0.9, max: 0.9, vy: vy === undefined ? POPUP_VY : vy });
   }
 
   function burst(x, y, color, n) {
-    const count = state.fx === 'low' ? Math.min(3, n) : n;
+    const count = state.fx === 'low' ? Math.min(3, n) : (state.fx === 'medium' ? Math.ceil(n * 0.7) : n);
     for (let i = 0; i < count; i++) {
       const ox = (Math.random() - 0.5) * 1.4, oy = (Math.random() - 0.5) * 1.4;
-      addParticle(x + ox, y + oy, ['✦', '•', '✧', '+'][Math.floor(Math.random() * 4)], color, -18 - Math.random() * 30);
+      addParticle(x + ox, y + oy, ['✦', '•', '✧', '+'][Math.floor(Math.random() * 4)], color, BURST_VY_MIN - Math.random() * BURST_VY_SPREAD);
     }
   }
 
-  function fxScoreMultiplier() { return 1; }
+  /* Expanding ring that marks a bite. */
+  function addRing(x, y, color, strength) {
+    if (state.fx === 'low' || state.rings.length >= 10) return;
+    const life = strength > 1 ? 0.6 : 0.45;
+    state.rings.push({ x, y, color, life, max: life, strength: strength || 1 });
+  }
+
+  /* Fading motes shed by the tail of skins that leave a trail. */
+  function addTrail(x, y, color) {
+    if (state.fx === 'low' || state.trail.length >= 48) return;
+    const life = 0.55 + Math.random() * 0.25;
+    state.trail.push({
+      x: x + (Math.random() - 0.5) * 0.5,
+      y: y + (Math.random() - 0.5) * 0.5,
+      color, life, max: life, hue: Math.random() * 360
+    });
+  }
 
   function step() {
+    // Snapshot for smooth rendering: every segment slides from its
+    // previous cell to its current one over the coming step.
+    state.prevSnake = state.snake.map(s => ({ x: s.x, y: s.y }));
     if (state.dirQueue.length) state.dir = state.dirQueue.shift();
 
     let nx = state.snake[0].x + state.dir.x;
@@ -260,21 +309,36 @@ function createGame(canvas, callbacks) {
     if (body.some(s => s.x === nx && s.y === ny)) return gameOver('self');
 
     state.snake.unshift({ x: nx, y: ny });
-    var eatWrong = false;
-
     const ateBonus = state.bonus && state.bonus.x === nx && state.bonus.y === ny;
 
     if (eating || ateBonus) {
+      const prevMult = state.comboMult;
       if (state.comboTimer > 0) state.comboStreak += 1; else state.comboStreak = 1;
       state.comboTimer = COMBO_WINDOW;
       state.comboMult = Math.min(5, 1 + Math.floor(state.comboStreak / 2));
+      if (state.comboMult > prevMult) {
+        if (cb.onCombo) cb.onCombo(state.comboMult);
+        addParticle(nx, ny - 0.9, 'COMBO ×' + state.comboMult, '#FDE047', POPUP_VY * 0.6);
+      }
+
+      let eatWrong = false;
+      let eatenType = 'bonus';
+      let ringColor = '#FBBF24';
 
       if (eating) {
-        const ftype = state.food.type;
-        const def = FOODS[ftype] || FOODS.apple;
+        eatenType = state.food.type;
+        // Keep the eaten food on its cell, shrinking, until the head is
+        // drawn on top of it (the bite resolves one step early).
+        state.eatGhost = {
+          food: { x: state.food.x, y: state.food.y, type: eatenType, color: state.food.color },
+          life: state.stepMs / 1000, max: state.stepMs / 1000
+        };
+        const def = FOODS[eatenType] || FOODS.apple;
+        const big = eatenType === 'golden' || eatenType === 'mystery' || eatenType === 'diamond' || eatenType === 'treasure';
         let basePts = def.pts;
         let particleText = null;
         let particleColor = '#A3E635';
+        let burstCount = big ? 10 : 6;
 
         if (state.mode.colorRush) {
           const target = state.targetColor;
@@ -290,7 +354,7 @@ function createGame(canvas, callbacks) {
             state.comboStreak = 0; state.comboMult = 1; state.comboTimer = 0;
             particleText = '-15';
             particleColor = '#F87171';
-            burst(nx, ny, '#F87171', 6);
+            burstCount = 8;
             basePts = 0;
             eatWrong = true;
           }
@@ -304,9 +368,9 @@ function createGame(canvas, callbacks) {
           particleColor = '#22D3EE';
         } else if (def.special === 'coin') {
           particleColor = '#FDE047';
-        } else if (ftype === 'golden') {
+        } else if (eatenType === 'golden') {
           particleColor = '#FDE68A';
-        } else if (ftype === 'diamond') {
+        } else if (eatenType === 'diamond') {
           particleColor = '#BAE6FD';
         }
 
@@ -316,8 +380,8 @@ function createGame(canvas, callbacks) {
         state.foodsSinceBonus += 1;
         if (!particleText) particleText = '+' + pts;
         addParticle(nx, ny, particleText, particleColor);
-        burst(nx, ny, particleColor, ftype === 'golden' || ftype === 'mystery' ? 10 : 6);
-        state.pulse = 1;
+        burst(nx, ny, particleColor, burstCount);
+        ringColor = particleColor;
 
         const foodsPerLevel = state.mode.treasure ? 3 : 5;
         const newLevel = Math.floor(state.foodEaten / foodsPerLevel) + 1;
@@ -332,11 +396,6 @@ function createGame(canvas, callbacks) {
           state.foodsSinceBonus = 0;
           spawnBonus();
         }
-        // Speed Run victory fanfare
-        if (state.mode.winScore && state.score >= state.mode.winScore) {
-          if (cb.onEat) cb.onEat({ bonus: !!ateBonus, type: ftype });
-          return gameOver('win');
-        }
       }
       if (ateBonus) {
         const pts = Math.round(50 * state.comboMult * state.mode.scoreMult);
@@ -345,11 +404,26 @@ function createGame(canvas, callbacks) {
         state.bonus = null;
         addParticle(nx, ny, '+' + pts + ' ★', '#FBBF24');
         burst(nx, ny, '#FBBF24', 12);
-        state.pulse = 1;
       }
-      if (cb.onEat) cb.onEat({ bonus: !!ateBonus, type: eating ? state.food.type : 'bonus', wrong: eatWrong });
+
+      addRing(nx, ny, ringColor, ateBonus ? 1.5 : 1);
+      state.pulse = 1;
+      if (cb.onEat) cb.onEat({ bonus: !!ateBonus, type: eating ? eatenType : 'bonus', wrong: eatWrong });
+
+      // Win conditions are checked after the bite so the HUD, the eat
+      // sound and the score popup are never skipped.
+      if (eating) {
+        if (state.mode.winScore && state.score >= state.mode.winScore) { emitHud(); return gameOver('win'); }
+        if (state.mode.treasure && state.foodEaten >= TREASURE_GOAL) { emitHud(); return gameOver('win'); }
+        if (!state.food) { emitHud(); return gameOver('clear'); } // the board is full
+      }
     } else {
       state.snake.pop();
+      const skin = SKINS[state.skin];
+      if (skin && skin.trail) {
+        const tail = state.prevSnake[state.prevSnake.length - 1];
+        addTrail(tail.x, tail.y, skin.trail);
+      }
     }
 
     if (state.bonus && state.elapsed >= state.bonus.expires) state.bonus = null;
@@ -374,23 +448,28 @@ function createGame(canvas, callbacks) {
       timeLeft: state.mode.timeLimit ? Math.max(0, Math.ceil(state.timeLeft)) : null,
       mode: state.mode.id,
       speed: state.speedSetting,
+      boardTheme: state.boardTheme,
+      skin: state.skin,
+      comboFrac: state.comboTimer > 0 ? state.comboTimer / COMBO_WINDOW : 0,
       targetColor: state.mode.colorRush ? RUSH_NAMES[state.targetColor] : null,
-      treasureLeft: state.mode.treasure ? Math.max(0, 10 - state.foodEaten) : null
+      treasureLeft: state.mode.treasure ? Math.max(0, TREASURE_GOAL - state.foodEaten) : null
     });
   }
 
   function gameOver(reason) {
     if (state.over) return;
+    const won = reason === 'win' || reason === 'clear';
     state.over = true;
     state.running = false;
-    state.shake = state.fx === 'low' ? 0 : 1;
-    state.deathWave = 1;
-    // Victory celebration: gold rain if this run beat the stored best
-    state.celebrate = (cb.getBest && state.score > cb.getBest() && state.score > 0) ? 2.5 : 0;
-    // Death burst: one spark per remaining segment
+    state.shake = (state.fx === 'low' || won) ? 0 : 1;
+    state.deathWave = won ? 0 : 1;
+    // Confetti for any win, and for a run that beat the stored best
+    state.celebrate = (won || (cb.getBest && state.score > cb.getBest() && state.score > 0)) ? 2.5 : 0;
+    // Body burst: one spark per remaining segment
     const skin = SKINS[state.skin] || SKINS.neon;
+    const vyMin = won ? BURST_VY_MIN : DEATH_VY_MIN, vySpread = won ? BURST_VY_SPREAD : DEATH_VY_SPREAD;
     for (const seg of state.snake) {
-      if (Math.random() < 0.8) addParticle(seg.x, seg.y, '✦', skin.particle, -30 - Math.random() * 40);
+      if (Math.random() < 0.8) addParticle(seg.x, seg.y, '✦', skin.particle, vyMin - Math.random() * vySpread);
     }
     if (cb.onGameOver) {
       cb.onGameOver({
@@ -419,37 +498,58 @@ function createGame(canvas, callbacks) {
       state.elapsed += dt;
       if (state.mode.timeLimit) {
         state.timeLeft = state.mode.timeLimit - state.elapsed;
-        if (state.timeLeft <= 0) { state.timeLeft = 0; emitHud(); return gameOver('time'); }
-        timeHudAcc += 1;
-        if (timeHudAcc % 6 === 0) emitHud();
+        if (state.timeLeft <= 0) { state.timeLeft = 0; emitHud(); gameOver('time'); }
+        else {
+          timeHudAcc += 1;
+          if (timeHudAcc % 6 === 0) emitHud();
+        }
       }
-      if (state.bonus && state.elapsed >= state.bonus.expires) state.bonus = null;
-      state.acc += dt * 1000;
-      let guard = 0;
-      while (state.acc >= state.stepMs && guard++ < 5) {
-        state.acc -= state.stepMs;
-        step();
-        if (state.over) break;
-      }
-    }
-
-    for (const p of state.particles) { p.life -= dt; p.y += (p.vy / 1000) * 60; }
-    state.particles = state.particles.filter(p => p.life > 0);
-    state.pulse = Math.max(0, state.pulse - dt * 2.4);
-    state.shake = Math.max(0, state.shake - dt * 1.6);
-    state.levelFlash = Math.max(0, state.levelFlash - dt * 1.4);
-    state.deathWave = Math.max(0, state.deathWave - dt * 0.9);
-
-    // Victory confetti
-    if (state.over && cb.getBest && state.score > 0 && state.celebrate > 0) {
-      state.celebrate -= dt;
-      for (let i = 0; i < 2; i++) {
-        const x = Math.random() * state.grid;
-        addParticle(x, -0.5, ['✦', '✧', '★'][Math.floor(Math.random() * 3)], ['#FDE68A', '#22D3EE', '#F0ABFC'][Math.floor(Math.random() * 3)], 60);
+      if (!state.over) {
+        if (state.bonus && state.elapsed >= state.bonus.expires) state.bonus = null;
+        state.acc += dt * 1000;
+        let guard = 0;
+        while (state.acc >= state.stepMs && guard++ < 5) {
+          state.acc -= state.stepMs;
+          step();
+          if (state.over) break;
+        }
       }
     }
 
-    render(ts / 1000);
+    // All motion is driven by dt, so effects look the same at any
+    // refresh rate; a paused game freezes them in place.
+    if (!state.paused) {
+      state.clock += dt;
+
+      for (const p of state.particles) { p.life -= dt; p.y += p.vy * dt; }
+      state.particles = state.particles.filter(p => p.life > 0);
+      for (const r of state.rings) r.life -= dt;
+      state.rings = state.rings.filter(r => r.life > 0);
+      for (const t of state.trail) t.life -= dt;
+      state.trail = state.trail.filter(t => t.life > 0);
+      if (state.eatGhost) {
+        state.eatGhost.life -= dt;
+        if (state.eatGhost.life <= 0) state.eatGhost = null;
+      }
+
+      state.pulse = Math.max(0, state.pulse - dt * 2.4);
+      state.shake = Math.max(0, state.shake - dt * 1.6);
+      state.levelFlash = Math.max(0, state.levelFlash - dt * 1.4);
+      state.deathWave = Math.max(0, state.deathWave - dt * 0.9);
+      state.themeFade = Math.max(0, state.themeFade - dt * 2.2);
+
+      // Victory confetti
+      if (state.over && state.celebrate > 0) {
+        state.celebrate -= dt;
+        const drops = state.fx === 'low' ? 1 : 2;
+        for (let i = 0; i < drops; i++) {
+          const x = Math.random() * state.grid;
+          addParticle(x, -0.5, ['✦', '✧', '★'][Math.floor(Math.random() * 3)], ['#FDE68A', '#22D3EE', '#F0ABFC'][Math.floor(Math.random() * 3)], CONFETTI_VY);
+        }
+      }
+    }
+
+    render(state.clock);
   }
 
   let timeHudAcc = 0;
@@ -485,8 +585,13 @@ function createGame(canvas, callbacks) {
     return state.fx === 'low' ? 0 : state.fx === 'medium' ? 8 : 16;
   }
 
+  function easeOutBack(t) {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
   /* Per-theme background atmosphere painted under everything else. */
-  function renderPattern(theme, time) {
+  function renderPattern(theme, time, layerAlpha) {
     const t = theme;
     switch (t.pattern) {
       case 'scanlines':
@@ -499,10 +604,9 @@ function createGame(canvas, callbacks) {
         for (let i = 0; i < seedCount; i++) {
           const sx = ((i * 173.3) % 600), sy = ((i * 97.7) % 600);
           const tw = 0.4 + 0.6 * Math.abs(Math.sin(time * 0.8 + i));
-          ctx.globalAlpha = tw;
+          ctx.globalAlpha = tw * layerAlpha;
           ctx.fillRect(sx, sy, 2, 2);
         }
-        ctx.globalAlpha = 1;
         break;
       }
       case 'embers': {
@@ -515,10 +619,9 @@ function createGame(canvas, callbacks) {
         for (let i = 0; i < 7; i++) {
           const ex = (i * 89 + Math.sin(time * 0.6 + i * 2) * 24 + 300) % 600;
           const ey = LOGICAL - ((time * 26 + i * 83) % 220);
-          ctx.globalAlpha = Math.max(0, 1 - (LOGICAL - ey) / 220) * 0.8;
+          ctx.globalAlpha = Math.max(0, 1 - (LOGICAL - ey) / 220) * 0.8 * layerAlpha;
           ctx.fillRect(ex, ey, 3, 3);
         }
-        ctx.globalAlpha = 1;
         break;
       }
       case 'cyber': {
@@ -532,20 +635,69 @@ function createGame(canvas, callbacks) {
       }
       default: break; // 'none'
     }
+    ctx.globalAlpha = layerAlpha;
   }
 
-  function renderFood(time) {
-    const f = state.food;
-    if (!f) return;
+  /* Paints one complete board look: gradient, checker, atmosphere, grid. */
+  function paintBoard(theme, time, layerAlpha) {
+    const g = state.grid, cell = LOGICAL / g;
+
+    // Themed board background with vertical gradient
+    const boardGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL);
+    boardGrad.addColorStop(0, theme.bg1);
+    boardGrad.addColorStop(1, theme.bg2);
+    ctx.globalAlpha = layerAlpha;
+    ctx.fillStyle = boardGrad;
+    ctx.fillRect(-16, -16, LOGICAL + 32, LOGICAL + 32);
+
+    // Checker atmosphere
+    ctx.fillStyle = theme.bg1;
+    ctx.globalAlpha = 0.45 * layerAlpha;
+    for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
+      if ((x + y) % 2 === 0) ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+    ctx.globalAlpha = layerAlpha;
+
+    renderPattern(theme, time, layerAlpha);
+
+    // Grid lines (or LCD chunky cells)
+    if (state.showGrid) {
+      if (theme.pattern === 'scanlines' && theme.frame === 'lcd') {
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
+          if ((x + y) % 2 === 0) ctx.strokeRect(x * cell + 0.5, y * cell + 0.5, cell, cell);
+        }
+      } else {
+        ctx.strokeStyle = theme.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 1; i < g; i++) {
+          ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, LOGICAL);
+          ctx.moveTo(0, i * cell); ctx.lineTo(LOGICAL, i * cell);
+        }
+        ctx.stroke();
+        // Stronger border lines for the retro frame look
+        ctx.strokeStyle = theme.gridStrong || theme.grid;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, LOGICAL - 2, LOGICAL - 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* Draws one food item at its cell, scaled by `pulse`. */
+  function drawFood(f, pulse) {
     const cell = LOGICAL / state.grid;
-    const pulse = 1 + Math.sin(time * 5) * 0.12 + state.pulse * 0.3;
     const fx = (f.x + 0.5) * cell, fy = (f.y + 0.5) * cell;
     const theme = activeTheme();
+    const def = FOODS[f.type] || FOODS.apple;
+    const rush = state.mode.colorRush && f.color !== null && f.color !== undefined;
 
     ctx.save();
     if (glowStrength() > 0) { ctx.shadowColor = theme.foodGlow; ctx.shadowBlur = glowStrength(); }
 
-    if (state.mode.colorRush && f.color !== null && f.color !== undefined) {
+    if (rush) {
       // Colored rush orb with ring
       const R = cell * 0.36 * pulse;
       const col = RUSH_COLORS[f.color];
@@ -555,13 +707,7 @@ function createGame(canvas, callbacks) {
       ctx.beginPath(); ctx.arc(fx, fy, R, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.beginPath(); ctx.arc(fx - R * 0.35, fy - R * 0.35, R * 0.3, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      return;
-    }
-
-    const def = FOODS[f.type] || FOODS.apple;
-
-    if (def.draw === 'golden') {
+    } else if (def.draw === 'golden') {
       const R = cell * 0.40 * pulse;
       const grad = ctx.createRadialGradient(fx - R * 0.35, fy - R * 0.4, R * 0.15, fx, fy, R);
       grad.addColorStop(0, '#FFFBEA'); grad.addColorStop(0.45, '#FDE047'); grad.addColorStop(1, '#B45309');
@@ -570,11 +716,7 @@ function createGame(canvas, callbacks) {
       ctx.strokeStyle = '#92400E'; ctx.lineWidth = cell * 0.05; ctx.stroke();
       ctx.strokeStyle = '#78350F'; ctx.lineWidth = cell * 0.05;
       ctx.beginPath(); ctx.moveTo(fx, fy - R); ctx.quadraticCurveTo(fx + cell * 0.1, fy - R - cell * 0.22, fx + cell * 0.26, fy - R - cell * 0.18); ctx.stroke();
-      ctx.restore();
-      return;
-    }
-
-    if (def.draw === 'rainbow') {
+    } else if (def.draw === 'rainbow') {
       const R = cell * 0.38 * pulse;
       const grad = ctx.createLinearGradient(fx - R, fy - R, fx + R, fy + R);
       grad.addColorStop(0, '#F43F5E'); grad.addColorStop(0.25, '#F97316'); grad.addColorStop(0.45, '#FDE047');
@@ -582,36 +724,76 @@ function createGame(canvas, callbacks) {
       ctx.fillStyle = grad;
       ctx.beginPath(); ctx.arc(fx, fy, R, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = cell * 0.06; ctx.stroke();
-      ctx.restore();
-      return;
-    }
-
-    if (def.emoji) {
-      ctx.font = Math.floor(cell * (f.type === 'diamond' ? 0.78 : 0.7) * pulse) + 'px serif';
+    } else if (def.emoji) {
+      ctx.font = Math.max(6, Math.floor(cell * (f.type === 'diamond' ? 0.78 : 0.7) * pulse)) + 'px serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(def.emoji, fx, fy + 1);
-      ctx.restore();
-      return;
     }
-
     ctx.restore();
   }
 
-  function renderBody(time) {
+  /* Four-point sparkle orbiting the high-value foods. */
+  function drawTwinkle(fx, fy, cell, time) {
+    if (state.fx === 'low') return;
+    const a = time * 1.6;
+    const tx = fx + Math.cos(a) * cell * 0.42, ty = fy + Math.sin(a) * cell * 0.42;
+    const tw = Math.abs(Math.sin(time * 6));
+    const s = cell * (0.1 + 0.07 * tw);
+    const q = s * 0.28;
+    ctx.save();
+    ctx.globalAlpha = 0.55 + 0.45 * tw;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - s); ctx.lineTo(tx + q, ty - q);
+    ctx.lineTo(tx + s, ty); ctx.lineTo(tx + q, ty + q);
+    ctx.lineTo(tx, ty + s); ctx.lineTo(tx - q, ty + q);
+    ctx.lineTo(tx - s, ty); ctx.lineTo(tx - q, ty - q);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderFood(time) {
+    const cell = LOGICAL / state.grid;
+    const f = state.food;
+    if (f) {
+      // Pop in when spawned, then breathe; a bite gives a brief kick
+      const age = state.clock - (f.spawnAt === undefined ? -10 : f.spawnAt);
+      const pop = easeOutBack(Math.min(1, Math.max(0, age / 0.28)));
+      drawFood(f, (1 + Math.sin(time * 5) * 0.12 + state.pulse * 0.3) * pop);
+
+      const def = FOODS[f.type] || FOODS.apple;
+      const rush = state.mode.colorRush && f.color !== null && f.color !== undefined;
+      if (!rush && pop >= 1 && (def.pts >= 30 || def.special)) {
+        drawTwinkle((f.x + 0.5) * cell, (f.y + 0.5) * cell, cell, time);
+      }
+    }
+    // The bite is resolved one step before the head is drawn over the
+    // cell, so the eaten food keeps shrinking there until it arrives.
+    const ghost = state.eatGhost;
+    if (ghost) {
+      const k = Math.max(0, ghost.life / ghost.max);
+      drawFood(ghost.food, k * k);
+    }
+  }
+
+  function renderBody(time, alpha) {
     const skin = SKINS[state.skin] || SKINS.neon;
     const cell = LOGICAL / state.grid;
+    const g = state.grid;
     const len = state.snake.length;
+    const prev = state.prevSnake && state.prevSnake.length ? state.prevSnake : state.snake;
     const glow = glowStrength();
     // Sheen sweep position 0..1 along the snake
     const sheen = (time * 0.55) % 1.6 - 0.3;
 
-    for (let i = len - 1; i >= 0; i--) {
-      const s = state.snake[i];
-      const t = len <= 1 ? 0 : i / (len - 1);
-      const idxNorm = len <= 1 ? 0 : i / Math.max(1, len - 1);
+    /* One segment at grid position (gx, gy) — fractional while the
+       snake is sliding between cells. */
+    function drawSegment(gx, gy, i) {
+      const idxNorm = len <= 1 ? 0 : i / (len - 1);
       const pad = cell * (i === 0 ? 0.06 : 0.10);
       const size = cell - pad * 2;
-      const x = s.x * cell + pad, y = s.y * cell + pad;
+      const x = gx * cell + pad, y = gy * cell + pad;
       const r = cell * (i === 0 ? 0.32 : 0.26);
 
       ctx.save();
@@ -628,16 +810,14 @@ function createGame(canvas, callbacks) {
         if (i === 0) { segGrad.addColorStop(0, '#FFFFFF'); segGrad.addColorStop(0.5, skin.from); segGrad.addColorStop(1, '#64748B'); }
         else { segGrad.addColorStop(0, '#E2E8F0'); segGrad.addColorStop(0.5, hexLerp(skin.from, skin.to, idxNorm)); segGrad.addColorStop(1, '#1E293B'); }
         fillStyle = segGrad;
-      } else if (skin.fx === 'lava' || skin.fx === 'pulsing') {
+      } else if (skin.fx === 'lava') {
         const pulseAmt = 1 + Math.sin(time * 3.2 - i * 0.5) * 0.12;
-        if (skin.fx === 'lava') {
-          const segGrad = ctx.createRadialGradient(x + size / 2, y + size / 2, size * 0.1, x + size / 2, y + size / 2, size * 0.75);
-          segGrad.addColorStop(0, '#FDE68A');
-          segGrad.addColorStop(0.35, skin.from);
-          segGrad.addColorStop(1, skin.to);
-          fillStyle = segGrad;
-          ctx.globalAlpha = Math.max(0.75, pulseAmt * 0.8);
-        }
+        const segGrad = ctx.createRadialGradient(x + size / 2, y + size / 2, size * 0.1, x + size / 2, y + size / 2, size * 0.75);
+        segGrad.addColorStop(0, '#FDE68A');
+        segGrad.addColorStop(0.35, skin.from);
+        segGrad.addColorStop(1, skin.to);
+        fillStyle = segGrad;
+        ctx.globalAlpha = Math.max(0.75, Math.min(1, pulseAmt * 0.8));
       }
 
       if (i === 0 && glow > 0) { ctx.shadowColor = skin.glow; ctx.shadowBlur = glow + 4; }
@@ -646,6 +826,23 @@ function createGame(canvas, callbacks) {
       ctx.fillStyle = fillStyle;
       roundRect(x, y, size, size, r);
       ctx.fill();
+
+      // Rim light for skins that would otherwise vanish into the board
+      if (skin.outline) {
+        ctx.strokeStyle = skin.outline;
+        ctx.lineWidth = Math.max(1, cell * 0.05);
+        roundRect(x, y, size, size, r);
+        ctx.stroke();
+      }
+
+      // Pulsing skins: a soft highlight wave travels down the body
+      if (skin.fx === 'pulsing') {
+        ctx.globalAlpha = (Math.sin(time * 3.2 - i * 0.5) + 1) * 0.11;
+        ctx.fillStyle = '#FFFFFF';
+        roundRect(x, y, size, size, r);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
 
       // Sheen / chrome sweep highlight band
       if ((skin.fx === 'sheen' || skin.fx === 'chrome') && glow > 0) {
@@ -671,12 +868,66 @@ function createGame(canvas, callbacks) {
 
       ctx.restore();
 
-      if (i === 0) drawEyes(s, cell, skin, time);
+      if (i === 0) drawEyes(gx, gy, cell, skin, time);
+    }
+
+    for (let i = len - 1; i >= 0; i--) {
+      const s = state.snake[i];
+      const p = prev[i] || s;
+      // Slide from the previous cell to the current one. A gap of more
+      // than one cell means the segment crossed an edge (wrap-around).
+      let px = p.x, py = p.y;
+      const ddx = s.x - p.x, ddy = s.y - p.y;
+      if (ddx > 1) px += g; else if (ddx < -1) px -= g;
+      if (ddy > 1) py += g; else if (ddy < -1) py -= g;
+      const gx = px + (s.x - px) * alpha;
+      const gy = py + (s.y - py) * alpha;
+
+      drawSegment(gx, gy, i);
+      // While wrapping, the part leaving one edge re-enters on the other
+      if (gx < 0) drawSegment(gx + g, gy, i);
+      else if (gx > g - 1) drawSegment(gx - g, gy, i);
+      if (gy < 0) drawSegment(gx, gy + g, i);
+      else if (gy > g - 1) drawSegment(gx, gy - g, i);
     }
   }
 
-  function drawEyes(head, cell, skin, time) {
-    const cx = (head.x + 0.5) * cell, cy = (head.y + 0.5) * cell;
+  /* Fading motes left behind by trail skins. */
+  function renderTrail() {
+    if (!state.trail.length) return;
+    const cell = LOGICAL / state.grid;
+    for (const t of state.trail) {
+      const a = Math.max(0, t.life / t.max);
+      ctx.globalAlpha = a * 0.7;
+      ctx.fillStyle = t.color === 'rainbow'
+        ? 'hsl(' + ((t.hue + state.clock * 120) % 360) + ',90%,62%)'
+        : t.color;
+      ctx.beginPath();
+      ctx.arc((t.x + 0.5) * cell, (t.y + 0.5) * cell, cell * (0.06 + 0.1 * a), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* Expanding rings that mark each bite. */
+  function renderRings() {
+    if (!state.rings.length) return;
+    const cell = LOGICAL / state.grid;
+    for (const r of state.rings) {
+      const k = 1 - Math.max(0, r.life / r.max); // 0 → 1 as the ring expands
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - k);
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = cell * 0.09 * (1 - k * 0.6);
+      ctx.beginPath();
+      ctx.arc((r.x + 0.5) * cell, (r.y + 0.5) * cell, cell * (0.35 + k * 0.9 * r.strength), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawEyes(gx, gy, cell, skin, time) {
+    const cx = (gx + 0.5) * cell, cy = (gy + 0.5) * cell;
     const dx = state.dir.x, dy = state.dir.y;
     const eyeOffset = cell * 0.19, baseR = cell * 0.115;
     const blink = (Math.sin(time * 1.7) > 0.985) ? 0.18 : 1; // occasional blink
@@ -712,45 +963,12 @@ function createGame(canvas, callbacks) {
       ctx.translate((Math.random() - 0.5) * 10 * state.shake, (Math.random() - 0.5) * 10 * state.shake);
     }
 
-    // Themed board background with vertical gradient
-    const boardGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL);
-    boardGrad.addColorStop(0, theme.bg1);
-    boardGrad.addColorStop(1, theme.bg2);
-    ctx.fillStyle = boardGrad;
-    ctx.fillRect(-16, -16, LOGICAL + 32, LOGICAL + 32);
-
-    // Checker atmosphere
-    ctx.fillStyle = theme.bg1;
-    ctx.globalAlpha = 0.45;
-    for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
-      if ((x + y) % 2 === 0) ctx.fillRect(x * cell, y * cell, cell, cell);
-    }
-    ctx.globalAlpha = 1;
-
-    renderPattern(theme, time);
-
-    // Grid lines (or LCD chunky cells)
-    if (state.showGrid) {
-      if (theme.pattern === 'scanlines' && (theme.frame === 'lcd')) {
-        ctx.strokeStyle = theme.grid;
-        ctx.lineWidth = 1;
-        for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
-          if ((x + y) % 2 === 0) { ctx.strokeRect(x * cell + 0.5, y * cell + 0.5, cell, cell); }
-        }
-      } else {
-        ctx.strokeStyle = theme.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let i = 1; i < g; i++) {
-          ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, LOGICAL);
-          ctx.moveTo(0, i * cell); ctx.lineTo(LOGICAL, i * cell);
-        }
-        ctx.stroke();
-        // Stronger border lines for the retro frame look
-        ctx.strokeStyle = theme.gridStrong || theme.grid;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(1, 1, LOGICAL - 2, LOGICAL - 2);
-      }
+    // Board look — cross-fades from the previous theme when it changes
+    if (state.themeFade > 0 && state.prevTheme) {
+      paintBoard(state.prevTheme, time, 1);
+      paintBoard(theme, time, 1 - state.themeFade);
+    } else {
+      paintBoard(theme, time, 1);
     }
 
     // Obstacles
@@ -765,7 +983,8 @@ function createGame(canvas, callbacks) {
       ctx.fill();
     }
 
-    // Food + bonus
+    // Trail, food + bonus
+    renderTrail();
     renderFood(time);
 
     if (state.bonus) {
@@ -786,8 +1005,12 @@ function createGame(canvas, callbacks) {
       ctx.stroke();
     }
 
-    // Snake
-    renderBody(time);
+    // Snake — while a run is live each segment slides between cells
+    const sliding = state.smooth && state.running && !state.over;
+    const alpha = sliding ? Math.min(1, Math.max(0, state.acc / state.stepMs)) : 1;
+    renderBody(time, alpha);
+
+    renderRings();
 
     // Particles
     for (const p of state.particles) {
@@ -848,23 +1071,38 @@ function createGame(canvas, callbacks) {
 
   function configure(opts) {
     opts = opts || {};
+    const before = activeTheme();
+
     if (opts.mode) state.mode = MODES.find(m => m.id === opts.mode) || MODES[0];
     if (opts.boardSize) state.grid = Math.max(10, Math.min(32, opts.boardSize | 0));
-    if (opts.speed) state.speedSetting = Math.min(10, Math.max(1, opts.speed | 0));
+    if (opts.speed) {
+      state.speedSetting = Math.min(10, Math.max(1, opts.speed | 0));
+      // Takes effect immediately, even mid-run
+      state.baseStepMs = speedToMs(Math.min(10, Math.max(1, state.speedSetting + (state.mode.speedBonus || 0))));
+      state.stepMs = currentStepMs();
+    }
     if (opts.skin && SKINS[opts.skin]) state.skin = opts.skin;
-    if (opts.food) state.foodChoice = FOODS[opts.food] ? opts.food : (opts.food === 'random' ? 'random' : 'random');
+    if (opts.food) state.foodChoice = FOODS[opts.food] ? opts.food : 'random';
     if (opts.grid !== undefined) state.showGrid = !!opts.grid;
+    if (opts.smooth !== undefined) state.smooth = !!opts.smooth;
     if (opts.fx && ['low', 'medium', 'full'].indexOf(opts.fx) !== -1) state.fx = opts.fx;
     if (opts.boardTheme) state.boardTheme = BOARD_THEMES[opts.boardTheme] ? opts.boardTheme : 'dark-arcade';
     if (opts.customColors) {
       state.customColors = {
         bg1: opts.customColors.bg1 || '#0D1526',
         bg2: opts.customColors.bg2 || '#101B30',
-        grid: opts.customColors.grid || 'rgba(148,163,184,0.14)'
+        grid: opts.customColors.grid || 'auto'
       };
     }
     // Mode-forced theme (Classic Nokia) wins over user choice
     if (state.mode && state.mode.theme) state.boardTheme = state.mode.theme;
+
+    // Cross-fade whenever the board look actually changes
+    const after = activeTheme();
+    if (state.fx !== 'low' && (before.bg1 !== after.bg1 || before.bg2 !== after.bg2 || before.grid !== after.grid)) {
+      state.prevTheme = before;
+      state.themeFade = 1;
+    }
   }
 
   function isActive() { return state.running && !state.over; }
@@ -876,7 +1114,10 @@ function createGame(canvas, callbacks) {
   state.running = false;
   state.rafId = requestAnimationFrame(loop);
 
-  return { start, pauseToggle, setPaused, configure, queueDirection, isActive, isPaused, getState, MODES, SKINS, BOARD_THEMES, FOODS };
+  const api = { start, pauseToggle, setPaused, configure, queueDirection, isActive, isPaused, getState, MODES, SKINS, BOARD_THEMES, FOODS };
+  // Test seam: the live state is exposed only when explicitly requested.
+  if (typeof window !== 'undefined' && window.__SNAKE_DEBUG__) api._state = state;
+  return api;
 }
 
 if (typeof window !== 'undefined') {
