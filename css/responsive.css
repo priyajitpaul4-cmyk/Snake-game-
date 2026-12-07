@@ -1,0 +1,59 @@
+/* ============================================================
+   SNAKE ARCADE – Retro Edition · responsive.css
+   Breakpoints: 1100px · 900px · 640px + landscape phones
+   ============================================================ */
+
+/* Tablet / small laptop: stack side panels under the board */
+@media (max-width:1100px){
+  .arena{grid-template-columns:210px minmax(0,1fr) 210px}
+}
+
+/* Mobile & tablet portrait: single column, board first */
+@media (max-width:900px){
+  .nav-toggle{display:block}
+  .nav-links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:var(--bg2);border-bottom:1px solid var(--border);padding:.6rem;gap:.2rem;z-index:99}
+  .nav-links.open{display:flex}
+  .nav-link{padding:.7rem .8rem}
+  .nav-inner{flex-wrap:wrap}
+  .nav-actions{margin-left:0}
+  .arena{grid-template-columns:1fr}
+  .board-wrap{order:-1}
+  .hud-grid{grid-template-columns:repeat(3,1fr)}
+  .arena-buttons{grid-template-columns:repeat(4,1fr)}
+  .dpad{display:grid}
+  .hero{padding-top:2rem}
+  .daily-card{flex-direction:column;text-align:center}
+  .over-stats{grid-template-columns:repeat(2,1fr)}
+}
+
+/* Small phones */
+@media (max-width:640px){
+  main{padding:.8rem .6rem 2.5rem}
+  .hud-grid{grid-template-columns:repeat(2,1fr)}
+  .arena-buttons{grid-template-columns:1fr 1fr}
+  .hero h1{font-size:2.4rem}
+  .hero-stats{gap:.5rem}
+  .hero-stat{min-width:calc(50% - .5rem);flex:1;padding:.6rem}
+  .mode-grid{grid-template-columns:1fr}
+  .profile-chip span{display:none}
+  .brand-text small{display:none}
+  .toast-wrap{left:1rem;right:1rem;max-width:none}
+  .dpad{grid-template-columns:repeat(3,72px);grid-template-rows:repeat(3,72px)}
+  .overlay-card h3{font-size:1.3rem}
+}
+
+/* Landscape phones: board on the left, HUD beside it */
+@media (max-height:520px) and (orientation:landscape){
+  .arena{grid-template-columns:minmax(0,1fr) 230px}
+  .board-wrap{order:0;max-height:calc(100vh - 140px)}
+  #gameCanvas{max-height:calc(100vh - 160px);width:auto;margin:0 auto}
+  .side-panel{display:none}
+  .dpad{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);margin-top:.5rem}
+  .hero{padding:1rem .5rem}
+  .hero-sub{font-size:.95rem}
+}
+
+/* Large desktop: cap board width for comfort */
+@media (min-width:1400px){
+  .board-wrap{max-width:760px;margin:0 auto;width:100%}
+}
