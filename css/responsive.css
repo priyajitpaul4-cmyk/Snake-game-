@@ -57,3 +57,32 @@
 @media (min-width:1400px){
   .board-wrap{max-width:760px;margin:0 auto;width:100%}
 }
+
+/* ============================================================
+   PHASE 2 — responsive additions
+   ============================================================ */
+@media (max-width:900px){
+  .profile-strip{flex-direction:column;align-items:stretch}
+  .profile-stats{grid-template-columns:repeat(3,1fr);gap:.7rem;width:100%;border-top:1px dashed var(--border);padding-top:.8rem}
+  .preview-panel{flex-direction:column;align-items:stretch}
+  #previewCanvas{width:100%;height:auto;aspect-ratio:560/320}
+  .skin-gallery,.theme-gallery{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  .dpad{display:grid}
+  .hud-chips{justify-content:center}
+}
+@media (max-width:640px){
+  .profile-avatar{width:70px;height:70px;font-size:2.5rem;border-radius:20px}
+  .profile-left{min-width:0;gap:.8rem}
+  .nickname-row{flex-direction:column;align-items:stretch}
+  .skin-gallery,.theme-gallery{grid-template-columns:repeat(2,1fr)}
+  .food-gallery{grid-template-columns:1fr}
+  .profile-stats{grid-template-columns:repeat(3,1fr)}
+  .tab-btn{padding:.45rem .75rem;font-size:.8rem}
+  .dpad{grid-template-columns:repeat(3,76px);grid-template-rows:repeat(3,76px);gap:.5rem}
+  .dpad[data-size="large"]{grid-template-columns:repeat(3,88px);grid-template-rows:repeat(3,88px)}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .dpad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,54px);margin-top:.3rem}
+  .dpad[data-size="large"]{grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,62px)}
+  .dpad-btn{font-size:1.1rem;border-radius:14px}
+}

@@ -11,6 +11,15 @@
   <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
+  <!-- Animated loading screen -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <div class="loader-logo">SNAKE <em>ARCADE</em></div>
+      <div class="loader-dots"><span></span><span></span><span></span><span></span><span></span></div>
+      <p class="loader-sub">RETRO EDITION · INSERT COIN…</p>
+    </div>
+  </div>
+
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <!-- ============ NAVBAR ============ -->
@@ -44,7 +53,7 @@
     <!-- ============ HOME ============ -->
     <section class="view active" id="view-home" aria-labelledby="homeTitle">
       <div class="hero">
-        <p class="hero-badge">● RETRO EDITION · 7 MODES · 100% FREE</p>
+        <p class="hero-badge">● RETRO EDITION · 11 MODES · 15 SKINS · 12 THEMES · 100% FREE</p>
         <h1 id="homeTitle">SNAKE <span class="grad">ARCADE</span></h1>
         <p class="hero-sub">The classic Nokia-style snake, rebuilt for the modern web. Eat, grow, chase combos and bonus stars across seven hand-crafted modes — with synthesized chiptune sound, achievements and daily challenges. No downloads, no accounts, just play.</p>
         <div class="hero-cta">
@@ -73,11 +82,11 @@
 
       <h2 class="section-title">Why Snake Arcade?</h2>
       <div class="feature-grid">
-        <article class="card feature"><span class="feature-icon" aria-hidden="true">🎮</span><h3>7 Real Game Modes</h3><p>Classic, Wall-less, Speed, Time Attack, Survival, Obstacle and Endless — each with genuinely different rules.</p></article>
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">🎮</span><h3>7 Real Game Modes</h3><p>Classic, Wall-less, Speed, Time Attack, Survival, Obstacle, Endless, Classic Nokia, Color Rush, Speed Run and Treasure Hunt — 11 truly different rules.</p></article>
         <article class="card feature"><span class="feature-icon" aria-hidden="true">🔊</span><h3>Synthesized Sound</h3><p>Every beep and the background chiptune are generated live with the Web Audio API. Zero audio files.</p></article>
         <article class="card feature"><span class="feature-icon" aria-hidden="true">🏆</span><h3>Achievements &amp; Daily</h3><p>Unlock badges, chase a fresh daily challenge and climb your local leaderboard.</p></article>
         <article class="card feature"><span class="feature-icon" aria-hidden="true">📱</span><h3>Plays Anywhere</h3><p>Keyboard, WASD, swipe and on-screen D-pad. Fully responsive from phone to widescreen monitor.</p></article>
-        <article class="card feature"><span class="feature-icon" aria-hidden="true">🎨</span><h3>Skins &amp; Themes</h3><p>Dark Arcade and Light Arcade themes, six snake skins, five food designs and custom board sizes.</p></article>
+        <article class="card feature"><span class="feature-icon" aria-hidden="true">🎨</span><h3>15 Skins · 12 Boards</h3><p>Fifteen snake designs, twelve board atmospheres, a custom-colour theme maker, ten unique foods and Dark/Light Arcade UI themes.</p></article>
         <article class="card feature"><span class="feature-icon" aria-hidden="true">💾</span><h3>Everything Saved</h3><p>Settings, stats, history and records persist in your browser with LocalStorage. No backend needed.</p></article>
       </div>
     </section>
@@ -102,7 +111,13 @@
             <div class="hud-item"><small>Length</small><strong id="lengthVal">3</strong></div>
             <div class="hud-item"><small>Combo</small><strong id="comboVal">×1</strong></div>
             <div class="hud-item" id="timerRow" hidden><small>Time Left</small><strong id="timerVal">60</strong></div>
+            <div class="hud-item"><small>Speed</small><strong id="speedHudVal">4</strong></div>
           </div>
+          <div class="hud-chips" aria-label="Current loadout">
+            <span class="hud-chip" id="hudSkinChip" title="Snake skin">🎨 Neon Green</span>
+            <span class="hud-chip" id="hudThemeChip" title="Board theme">🧱 Dark Arcade</span>
+          </div>
+          <div class="rush-chip" id="rushChip" hidden>🎯 Eat the <strong id="rushTarget">GREEN</strong> fruit!</div>
           <div class="mode-info">
             <small>Current Mode</small>
             <strong id="modeName">Classic</strong>
@@ -171,6 +186,8 @@
           </label>
           <div class="field-static"><span>Board Size</span><strong id="boardVal">20 × 20</strong></div>
           <div class="field-static"><span>Skin</span><strong id="skinVal">Neon Green</strong></div>
+          <div class="field-static"><span>Board</span><strong id="boardThemeVal">Dark Arcade</strong></div>
+          <button class="btn btn-primary btn-block" id="customizeBtn">🎨 Customize</button>
           <button class="btn btn-ghost btn-block" id="shareBtn">📤 Share Score</button>
           <button class="btn btn-ghost btn-block" data-goto="settings">⚙️ All Settings</button>
           <div class="mini-help">
@@ -181,11 +198,12 @@
       </div>
 
       <!-- On-screen D-pad (touch / small screens) -->
-      <div class="dpad" aria-label="On-screen directional controls">
+      <div class="dpad" id="dpad" data-size="normal" aria-label="On-screen directional controls">
         <button class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">▲</button>
         <button class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
-        <button class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
+        <button class="dpad-btn dpad-center" id="dpadCenter" aria-label="Pause or resume game">⏸</button>
         <button class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
+        <button class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
       </div>
     </section>
 
@@ -279,14 +297,133 @@
       </div>
     </section>
 
-    <!-- ============ SETTINGS ============ -->
+    <!-- ============ SETTINGS & CUSTOMIZATION ============ -->
     <section class="view" id="view-settings" aria-labelledby="settingsTitle">
-      <h2 class="section-title" id="settingsTitle">Settings</h2>
-      <div class="settings-grid">
-        <form class="card settings-card" id="settingsForm">
-          <h3>🎮 Gameplay</h3>
-          <label class="field"><span>Game Speed</span>
-            <input type="range" id="setSpeed" min="1" max="10" step="1">
+      <h2 class="section-title" id="settingsTitle">Settings &amp; Customization</h2>
+      <p class="section-sub">Make it yours — skins, board themes, foods, controls, sound and gameplay. Changes to look apply instantly to the preview; tap “Apply Look” to save.</p>
+
+      <!-- Profile strip -->
+      <div class="card profile-strip">
+        <div class="profile-left">
+          <div class="profile-avatar" id="profileAvatar" aria-hidden="true">🐍</div>
+          <div class="profile-info">
+            <form class="nickname-row" id="profileForm">
+              <label class="field" style="margin-bottom:.4rem"><span>Gaming Nickname</span>
+                <input type="text" id="setNickname" maxlength="16" placeholder="Player" autocomplete="off">
+              </label>
+              <button type="submit" class="btn btn-primary">Save</button>
+            </form>
+            <div class="avatar-row" id="avatarRow" role="radiogroup" aria-label="Choose your avatar"></div>
+          </div>
+        </div>
+        <div class="profile-stats" id="profileStats">
+          <div><strong id="profWins">0</strong><small>Wins</small></div>
+          <div><strong id="profGames">0</strong><small>Games</small></div>
+          <div><strong id="profBest">0</strong><small>Best</small></div>
+          <div><strong id="profFood">0</strong><small>Food</small></div>
+          <div><strong id="profTime">0m</strong><small>Play Time</small></div>
+          <div><strong id="profAch">0</strong><small>Badges</small></div>
+        </div>
+      </div>
+
+      <!-- Live preview panel -->
+      <div class="card preview-panel">
+        <div class="preview-meta">
+          <h3>👁 Live Preview</h3>
+          <p>See your selected skin &amp; board before you commit.</p>
+          <div class="preview-actions">
+            <button class="btn btn-primary" id="applyLookBtn">✅ Apply Look</button>
+            <button class="btn btn-ghost" id="resetLookBtn">↺ Reset</button>
+          </div>
+        </div>
+        <canvas id="previewCanvas" width="560" height="320" role="img" aria-label="Preview of selected snake skin on selected board theme"></canvas>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs-wrap">
+        <div class="tabs" role="tablist" aria-label="Customization sections">
+          <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-skins" id="tabbtn-skins" data-tab="skins">🐍 Skins</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-boards" id="tabbtn-boards" data-tab="boards">🧱 Boards</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-food" id="tabbtn-food" data-tab="food">🍎 Food</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-controls" id="tabbtn-controls" data-tab="controls">🎮 Controls</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-sound" id="tabbtn-sound" data-tab="sound">🔊 Sound</button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-gameplay" id="tabbtn-gameplay" data-tab="gameplay">⚙️ Gameplay</button>
+        </div>
+
+        <!-- 1. SKINS -->
+        <div class="tab-panel card" id="tab-skins" role="tabpanel" aria-labelledby="tabbtn-skins">
+          <div class="panel-head"><h3>Snake Skins <span class="count-pill" id="skinCount">15 designs</span></h3><p>Tap a skin to preview it. All skins are free — no paywall, no grind.</p></div>
+          <div class="skin-gallery" id="skinGallery"></div>
+        </div>
+
+        <!-- 2. BOARD THEMES -->
+        <div class="tab-panel card" id="tab-boards" role="tabpanel" aria-labelledby="tabbtn-boards" hidden>
+          <div class="panel-head"><h3>Board Themes <span class="count-pill" id="themeCount">12 themes</span></h3><p>Each theme re-skins the playfield, grid, food glow and atmosphere.</p></div>
+          <div class="theme-gallery" id="themeGallery"></div>
+          <div class="custom-colors">
+            <h4>Custom Theme</h4>
+            <p class="muted small">Pick two board colours — grid lines adapt automatically. Selecting colours activates the Custom theme.</p>
+            <label>Board top <input type="color" id="customBg1" value="#0D1526" aria-label="Custom board top colour"></label>
+            <label>Board bottom <input type="color" id="customBg2" value="#101B30" aria-label="Custom board bottom colour"></label>
+          </div>
+        </div>
+
+        <!-- 3. FOOD -->
+        <div class="tab-panel card" id="tab-food" role="tabpanel" aria-labelledby="tabbtn-food" hidden>
+          <div class="panel-head"><h3>Food Collection <span class="count-pill">10 foods</span></h3><p>Different foods, different points and effects. Choose your favourite or keep the full menu rotating.</p></div>
+          <label class="field"><span>Favourite Food</span>
+            <select id="setFood" aria-label="Favourite food"></select>
+          </label>
+          <div class="food-gallery" id="foodGallery"></div>
+        </div>
+
+        <!-- 4. CONTROLS -->
+        <div class="tab-panel card" id="tab-controls" role="tabpanel" aria-labelledby="tabbtn-controls" hidden>
+          <div class="panel-head"><h3>Controls</h3><p>Every device, every hand. Pick what feels right.</p></div>
+          <div class="controls-grid">
+            <div>
+              <h4>⌨️ Keyboard</h4>
+              <table class="keys-table">
+                <tr><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Move</td></tr>
+                <tr><td><kbd>Space</kbd> / <kbd>P</kbd></td><td>Pause / resume</td></tr>
+                <tr><td><kbd>Enter</kbd></td><td>Start / restart</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Close overlays</td></tr>
+                <tr><td><kbd>M</kbd> / <kbd>F</kbd></td><td>Mute / Fullscreen</td></tr>
+              </table>
+            </div>
+            <div>
+              <h4>📱 Touch</h4>
+              <p class="muted">Swipe anywhere on the board, or use the D-pad below the board. The D-pad supports touch-and-hold with fast repeat for one-handed play.</p>
+              <label class="field" style="margin-top:.6rem"><span>D-pad Size</span>
+                <select id="setDpadSize">
+                  <option value="normal" selected>Normal (64px)</option>
+                  <option value="large">Large (76px)</option>
+                </select>
+              </label>
+              <label class="check-field"><input type="checkbox" id="setVibration" checked> <span>Vibration feedback on eat / crash (where supported)</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. SOUND -->
+        <div class="tab-panel card" id="tab-sound" role="tabpanel" aria-labelledby="tabbtn-sound" hidden>
+          <div class="panel-head"><h3>Sound &amp; Music</h3><p>All sounds are synthesized live with the Web Audio API — no audio files.</p></div>
+          <label class="check-field"><input type="checkbox" id="setSound"> <span>Sound effects</span></label>
+          <label class="check-field"><input type="checkbox" id="setMusic"> <span>Background music (chiptune loop)</span></label>
+          <label class="field"><span>Music Volume</span>
+            <input type="range" id="setMusicVol" min="0" max="100" step="5" aria-label="Music volume">
+          </label>
+          <label class="field"><span>Sound FX Volume</span>
+            <input type="range" id="setSfxVol" min="0" max="100" step="5" aria-label="Sound effects volume">
+          </label>
+          <button type="button" class="btn btn-ghost" id="testSoundBtn">🔔 Test Sound</button>
+        </div>
+
+        <!-- 6. GAMEPLAY -->
+        <div class="tab-panel card" id="tab-gameplay" role="tabpanel" aria-labelledby="tabbtn-gameplay" hidden>
+          <div class="panel-head"><h3>Gameplay</h3><p>Speed, board size, borders and animation intensity. Applies to the next run.</p></div>
+          <label class="field"><span>Snake Speed</span>
+            <input type="range" id="setSpeed" min="1" max="10" step="1" aria-label="Snake speed">
             <small class="field-hint">Level <output id="setSpeedVal">4</output> — higher is faster</small>
           </label>
           <label class="field"><span>Board Size</span>
@@ -297,65 +434,40 @@
               <option value="24">Large · 24 × 24</option>
               <option value="28">XL · 28 × 28</option>
             </select>
-            <small class="field-hint">Applies to the next game</small>
-          </label>
-          <label class="field"><span>Snake Skin</span>
-            <select id="setSkin">
-              <option value="neon">🟢 Neon Green</option>
-              <option value="cyan">🔵 Electric Cyan</option>
-              <option value="magenta">🟣 Magenta Pulse</option>
-              <option value="amber">🟠 Amber Blaze</option>
-              <option value="violet">🟪 Violet Storm</option>
-              <option value="rainbow">🌈 Rainbow</option>
-            </select>
-          </label>
-          <label class="field"><span>Food Design</span>
-            <select id="setFood">
-              <option value="apple">🍎 Apple</option>
-              <option value="berry">🫐 Berry</option>
-              <option value="star">⭐ Star</option>
-              <option value="orb">🔮 Energy Orb</option>
-              <option value="pixel">🟥 Retro Pixel</option>
-            </select>
           </label>
           <label class="check-field"><input type="checkbox" id="setGrid"> <span>Show board grid</span></label>
-        </form>
-
-        <form class="card settings-card" id="audioForm">
-          <h3>🔊 Sound &amp; Music</h3>
-          <label class="check-field"><input type="checkbox" id="setSound"> <span>Sound effects</span></label>
-          <label class="check-field"><input type="checkbox" id="setMusic"> <span>Background music</span></label>
-          <label class="field"><span>Music Volume</span>
-            <input type="range" id="setMusicVol" min="0" max="100" step="5">
+          <label class="field"><span>Board Border</span>
+            <select id="setBorder">
+              <option value="neon" selected>Neon Glow</option>
+              <option value="bold">Bold Frame</option>
+              <option value="minimal">Minimal</option>
+              <option value="none">None</option>
+            </select>
           </label>
-          <label class="field"><span>Sound FX Volume</span>
-            <input type="range" id="setSfxVol" min="0" max="100" step="5">
+          <label class="field"><span>Animation Intensity</span>
+            <select id="setFx">
+              <option value="full" selected>Full — particles, glow, shake</option>
+              <option value="medium">Medium — balanced for mobile</option>
+              <option value="low">Low — maximum performance</option>
+            </select>
+            <small class="field-hint">Lower this on budget Android devices for smoother play.</small>
           </label>
-          <button type="button" class="btn btn-ghost" id="testSoundBtn">🔔 Test Sound</button>
-        </form>
-
-        <form class="card settings-card" id="profileForm">
-          <h3>👤 Gaming Profile</h3>
-          <label class="field"><span>Nickname</span>
-            <input type="text" id="setNickname" maxlength="16" placeholder="Player" autocomplete="off">
-            <small class="field-hint">Shown on the leaderboard and share cards</small>
-          </label>
-          <label class="field"><span>Theme</span>
+          <label class="field"><span>App Theme</span>
             <select id="setTheme">
               <option value="dark">🌙 Dark Arcade</option>
               <option value="light">☀️ Light Arcade</option>
             </select>
           </label>
-          <button type="submit" class="btn btn-primary">Save Profile</button>
-        </form>
-
-        <div class="card settings-card danger-card">
-          <h3>⚠️ Danger Zone</h3>
-          <p>Resetting cannot be undone.</p>
-          <button class="btn btn-danger" id="resetStatsBtn">Reset All Statistics</button>
-          <button class="btn btn-danger" id="resetSettingsBtn">Reset Settings</button>
-          <button class="btn btn-ghost" id="exportBtn">⬇️ Export Stats (JSON)</button>
         </div>
+      </div>
+
+      <!-- Danger zone -->
+      <div class="card settings-card danger-card">
+        <h3>⚠️ Danger Zone</h3>
+        <p>Resetting cannot be undone.</p>
+        <button class="btn btn-danger" id="resetStatsBtn">Reset All Statistics</button>
+        <button class="btn btn-danger" id="resetSettingsBtn">Reset Settings</button>
+        <button class="btn btn-ghost" id="exportBtn">⬇️ Export Stats (JSON)</button>
       </div>
     </section>
 
@@ -372,7 +484,7 @@
         <article class="card">
           <h3>🛠️ Technology Stack</h3>
           <ul class="mode-list">
-            <li>HTML5 semantic markup &amp; CSS3 (custom properties, grid, flexbox)</li>
+            <li>HTML5 semantic markup &amp; CSS3 (custom properties, grid, flexbox, canvas-rendered previews)</li>
             <li>Vanilla JavaScript (ES6) — no frameworks or dependencies</li>
             <li>HTML Canvas API with requestAnimationFrame game loop</li>
             <li>Web Audio API for synthesized SFX &amp; music</li>

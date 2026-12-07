@@ -13,7 +13,7 @@ const Store = (() => {
       speed: 4,
       boardSize: 20,
       skin: 'neon',
-      food: 'apple',
+      food: 'random',
       grid: true,
       sound: true,
       music: true,
@@ -21,7 +21,16 @@ const Store = (() => {
       sfxVol: 70,
       theme: 'dark',
       nickname: 'Player',
-      muted: false
+      avatar: '🐍',
+      muted: false,
+      boardTheme: 'dark-arcade',
+      boardBorder: 'neon',
+      fx: 'full',
+      vibration: true,
+      dpadSize: 'normal',
+      customBg1: '#0D1526',
+      customBg2: '#101B30',
+      customGrid: 'rgba(148,163,184,0.14)'
     },
     stats: {
       games: 0,
@@ -36,6 +45,11 @@ const Store = (() => {
       bestSurvival: 0,
       bestTimeAttack: 0,
       dailyWins: 0,
+      colorRushBest: 0,
+      treasureBest: 0,
+      speedrunWins: 0,
+      wins: 0,
+      skinsUsed: [],
       modesPlayed: []
     },
     history: [],
@@ -95,6 +109,10 @@ const Store = (() => {
     s.bestLevel = Math.max(s.bestLevel, result.level || 1);
     if (result.mode === 'survival') s.bestSurvival = Math.max(s.bestSurvival, result.score);
     if (result.mode === 'timeattack') s.bestTimeAttack = Math.max(s.bestTimeAttack, result.score);
+    if (result.mode === 'colorrush') s.colorRushBest = Math.max(s.colorRushBest, result.score);
+    if (result.mode === 'treasure') s.treasureBest = Math.max(s.treasureBest, result.score);
+    if (result.mode === 'speedrun' && result.reason === 'win') s.speedrunWins = (s.speedrunWins || 0) + 1;
+    if (result.reason === 'win') s.wins = (s.wins || 0) + 1;
     if (result.mode && s.modesPlayed.indexOf(result.mode) === -1) s.modesPlayed.push(result.mode);
 
     const newBest = result.score > (s.best || 0);
@@ -138,6 +156,12 @@ const Store = (() => {
     return data.settings;
   }
 
+  function recordSkinUse(skinId) {
+    const s = data.stats;
+    if (!Array.isArray(s.skinsUsed)) s.skinsUsed = [];
+    if (skinId && s.skinsUsed.indexOf(skinId) === -1) { s.skinsUsed.push(skinId); save(); }
+  }
+
   function recordDailyWin() {
     data.stats.dailyWins += 1;
     data.daily.completed = true;
@@ -149,7 +173,7 @@ const Store = (() => {
     return JSON.stringify(payload, null, 2);
   }
 
-  return { init, save, get, getSettings, getStats, recordGame, resetProgress, resetSettings, recordDailyWin, exportJSON, DEFAULTS };
+  return { init, save, get, getSettings, getStats, recordGame, resetProgress, resetSettings, recordDailyWin, recordSkinUse, exportJSON, DEFAULTS };
 })();
 
 if (typeof window !== 'undefined') window.Store = Store;

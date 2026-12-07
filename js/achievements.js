@@ -18,7 +18,12 @@ const Achievements = (() => {
     { id: 'explorer',       icon: '🧭', name: 'Mode Explorer',   desc: 'Play all 7 game modes.',                check: s => (s.modesPlayed || []).length >= 7 },
     { id: 'marathoner',     icon: '🕹️', name: 'Arcade Regular',  desc: 'Play 25 games in total.',               check: s => s.games >= 25 },
     { id: 'long_boi',       icon: '📏', name: 'Long Boi',        desc: 'Grow a snake of length 25+.',           check: s => s.bestLength >= 25 },
-    { id: 'daily_champion', icon: '📅', name: 'Daily Champion',  desc: 'Complete a Daily Challenge.',           check: s => s.dailyWins >= 1 }
+    { id: 'daily_champion', icon: '📅', name: 'Daily Champion',  desc: 'Complete a Daily Challenge.',           check: s => s.dailyWins >= 1 },
+    { id: 'speed_runner',   icon: '🏁', name: 'Speed Runner',    desc: 'Win a Speed Run (150+ points).',        check: s => (s.speedrunWins || 0) >= 1 },
+    { id: 'color_master',   icon: '🎨', name: 'Color Master',    desc: 'Score 120+ in Color Rush.',             check: s => (s.colorRushBest || 0) >= 120 },
+    { id: 'treasure_king',  icon: '👑', name: 'Treasure King',   desc: 'Score 300+ in a Treasure Hunt.',        check: s => (s.treasureBest || 0) >= 300 },
+    { id: 'grand_explorer', icon: '🧭', name: 'Grand Explorer',  desc: 'Play all 11 game modes.',               check: s => (s.modesPlayed || []).length >= 11 },
+    { id: 'fashionista',    icon: '🎩', name: 'Fashionista',     desc: 'Play with 5 different snake skins.',    check: s => (s.skinsUsed || []).length >= 5 }
   ];
 
   function unlockedCount() {
