@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="SNAKE ARCADE – Retro Edition. A fully playable retro snake game with 7 game modes, achievements, daily challenges, synthesized sound and local leaderboards.">
+  <meta name="description" content="SNAKE ARCADE – Retro Edition. A fully playable retro snake game with 11 game modes, 15 skins, achievements, daily challenges, synthesized sound and local leaderboards.">
   <meta name="theme-color" content="#0B1220">
   <title>SNAKE ARCADE – Retro Edition</title>
   <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
@@ -42,9 +42,9 @@
         <a href="#about" data-nav="about" class="nav-link">About</a>
       </nav>
       <div class="nav-actions">
-        <button class="icon-btn" id="themeBtn" aria-label="Toggle light / dark theme" title="Toggle theme">☀️</button>
-        <button class="icon-btn" id="soundBtn" aria-label="Mute or unmute sound" title="Sound on/off">🔊</button>
-        <button class="profile-chip" id="profileChip" aria-label="Edit your gaming profile">👤 <span id="chipName">Player</span></button>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle light / dark theme" aria-pressed="false" title="Toggle theme">☀️</button>
+        <button class="icon-btn" id="soundBtn" type="button" aria-label="Mute or unmute sound" aria-pressed="false" title="Sound on/off">🔊</button>
+        <button class="profile-chip" id="profileChip" type="button" aria-label="Edit your gaming profile">👤 <span id="chipName">Player</span></button>
       </div>
     </div>
   </header>
@@ -134,18 +134,19 @@
             <p id="modeDesc"></p>
           </div>
           <div class="arena-buttons">
-            <button class="btn btn-ghost" id="pauseBtn">⏸ Pause</button>
+            <button class="btn btn-ghost" id="pauseBtn" type="button" disabled>⏸ Pause</button>
             <button class="btn btn-ghost" id="restartBtn">↻ Restart</button>
-            <button class="btn btn-ghost" id="fullscreenBtn">⛶ Fullscreen</button>
+            <button class="btn btn-ghost" id="fullscreenBtn" type="button" aria-pressed="false" aria-label="Enter fullscreen">⛶ Fullscreen</button>
             <button class="btn btn-ghost" id="menuBtn">☰ Modes</button>
           </div>
         </aside>
 
         <!-- Center: Board -->
         <div class="board-wrap" id="boardWrap">
-          <canvas id="gameCanvas" width="600" height="600" aria-label="Snake game board. Use arrow keys or WASD to move the snake." tabindex="0"></canvas>
+          <canvas id="gameCanvas" width="600" height="600" aria-label="Snake game board. Use arrow keys or WASD to move the snake." aria-describedby="gameControlsHelp" tabindex="0">Your browser needs Canvas support to play Snake Arcade.</canvas>
+          <p class="sr-only" id="gameControlsHelp">Use arrow keys or W A S D to steer. Space or P pauses. Enter starts or restarts. On touch screens, swipe the board or use the directional pad.</p>
 
-          <div class="overlay" id="overlayStart">
+          <div class="overlay" id="overlayStart" role="region" aria-labelledby="startModeName">
             <div class="overlay-card">
               <span class="overlay-emoji" aria-hidden="true">🐍</span>
               <h3 id="startModeName">Classic Mode</h3>
@@ -156,17 +157,17 @@
             </div>
           </div>
 
-          <div class="overlay" id="overlayPause" hidden>
+          <div class="overlay" id="overlayPause" role="dialog" aria-modal="false" aria-labelledby="pauseTitle" hidden>
             <div class="overlay-card">
               <span class="overlay-emoji" aria-hidden="true">⏸️</span>
-              <h3>Paused</h3>
+              <h3 id="pauseTitle">Paused</h3>
               <p>Take a breath. The snake is waiting.</p>
               <button class="btn btn-primary btn-lg" id="resumeBtn">▶ Resume</button>
               <button class="btn btn-ghost" id="pauseRestartBtn">↻ Restart</button>
             </div>
           </div>
 
-          <div class="overlay" id="overlayOver" hidden>
+          <div class="overlay" id="overlayOver" role="dialog" aria-modal="false" aria-labelledby="overTitle" hidden>
             <div class="overlay-card">
               <span class="overlay-emoji" aria-hidden="true">🏁</span>
               <h3 id="overTitle">Game Over</h3>
@@ -180,14 +181,14 @@
             </div>
           </div>
 
-          <div class="countdown" id="countdownEl" hidden aria-live="polite">3</div>
+          <div class="countdown" id="countdownEl" hidden role="status" aria-live="polite" aria-atomic="true">3</div>
         </div>
 
         <!-- On-screen D-pad (touch / small screens): sits right under the board on phones, beside it in landscape -->
         <div class="dpad" id="dpad" data-size="normal" data-show="auto" aria-label="On-screen directional controls">
           <button class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">▲</button>
           <button class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
-          <button class="dpad-btn dpad-center" id="dpadCenter" aria-label="Pause or resume game">⏸</button>
+          <button class="dpad-btn dpad-center" id="dpadCenter" type="button" aria-label="Pause or resume game">⏸</button>
           <button class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
           <button class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
         </div>
@@ -273,7 +274,7 @@
       <p class="section-sub">Unlock badges by playing. Progress is saved on this device.</p>
       <div class="ach-progress card">
         <strong id="achProgressText">0 / 0 unlocked</strong>
-        <div class="progress-bar" role="progressbar" aria-label="Achievement progress"><span id="achProgressBar"></span></div>
+        <div class="progress-bar" id="achProgress" role="progressbar" aria-label="Achievement progress" aria-valuemin="0" aria-valuemax="18" aria-valuenow="0"><span id="achProgressBar"></span></div>
       </div>
       <div class="ach-grid" id="achGrid"></div>
     </section>
@@ -542,7 +543,7 @@
   <!-- Toasts + modal -->
   <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
   <div class="modal-overlay" id="modalOverlay" hidden>
-    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMsg">
       <h3 id="modalTitle">Are you sure?</h3>
       <p id="modalMsg"></p>
       <div class="modal-actions">

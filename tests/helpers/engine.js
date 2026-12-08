@@ -111,6 +111,7 @@ function loadEngine(opts) {
 
   let rafCb = null;
   let rafId = 0;
+  let rafRequests = 0;
   let now = 1000; // non-zero: the engine treats a zero timestamp as "first frame"
 
   const randomHolder = { fn: Math.random };
@@ -128,7 +129,7 @@ function loadEngine(opts) {
   const exports = factory(
     win,
     { now: () => now },
-    (cb) => { rafCb = cb; return ++rafId; },
+    (cb) => { rafRequests += 1; rafCb = cb; return ++rafId; },
     () => { rafCb = null; },
     mathProxy
   );
@@ -164,7 +165,9 @@ function loadEngine(opts) {
     tick,
     advance,
     stepOnce,
-    setRandom(fn) { randomHolder.fn = fn || Math.random; }
+    setRandom(fn) { randomHolder.fn = fn || Math.random; },
+    pendingFrames() { return rafCb ? 1 : 0; },
+    rafRequestCount() { return rafRequests; }
   };
 }
 

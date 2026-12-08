@@ -13,6 +13,8 @@ const AudioEngine = (() => {
   let soundOn = true, musicOn = true, muted = false;
 
   let musicTimer = null, musicStep = 0, nextStepTime = 0;
+  const noiseBuffers = new Map();
+  let hatBuffer = null;
   const BPM = 138;
   const STEP_DUR = 60 / BPM / 2; // eighth notes
 
@@ -26,14 +28,17 @@ const AudioEngine = (() => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      ctx = new AC();
+      try { ctx = new AC(); }
+      catch (e) { return null; }
       master = ctx.createGain();
       master.gain.value = muted ? 0 : 0.9;
       master.connect(ctx.destination);
       sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol; sfxBus.connect(master);
       musicBus = ctx.createGain(); musicBus.gain.value = musicVol * 0.55; musicBus.connect(master);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') {
+      try { const resumed = ctx.resume(); if (resumed && resumed.catch) resumed.catch(() => {}); } catch (e) { /* gesture required */ }
+    }
     return ctx;
   }
 
@@ -54,7 +59,7 @@ const AudioEngine = (() => {
     // Music only ever starts once a user gesture has unlocked audio
     // (see unlock() below); never create the context before that.
     if (!musicOn) stopMusic();
-    else if (ctx && !musicTimer) startMusic();
+    else if (ctx && !musicTimer) startMusic(false);
   }
 
   function tone(opts) {
@@ -71,7 +76,19 @@ const AudioEngine = (() => {
     g.gain.exponentialRampToValueAtTime(peak, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + (opts.dur || 0.15));
     o.connect(g); g.connect(sfxBus);
+    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (e) { /* already disconnected */ } };
     o.start(t0); o.stop(t0 + (opts.dur || 0.15) + 0.02);
+  }
+
+  function noiseBuffer(dur) {
+    const key = Math.round(dur * 1000);
+    if (noiseBuffers.has(key)) return noiseBuffers.get(key);
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const dataBuf = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) dataBuf[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    noiseBuffers.set(key, buffer);
+    return buffer;
   }
 
   function noise(opts) {
@@ -80,17 +97,14 @@ const AudioEngine = (() => {
     const c = ensureCtx(); if (!c) return;
     const t0 = c.currentTime + (opts.delay || 0);
     const dur = opts.dur || 0.3;
-    const bufferSize = Math.floor(c.sampleRate * dur);
-    const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
-    const dataBuf = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) dataBuf[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-    const src = c.createBufferSource(); src.buffer = buffer;
+    const src = c.createBufferSource(); src.buffer = noiseBuffer(dur);
     const filter = c.createBiquadFilter(); filter.type = 'lowpass';
     filter.frequency.setValueAtTime(opts.freq || 900, t0);
     const g = c.createGain();
     g.gain.setValueAtTime(opts.vol || 0.5, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(filter); filter.connect(g); g.connect(sfxBus);
+    src.onended = () => { try { src.disconnect(); filter.disconnect(); g.disconnect(); } catch (e) { /* already disconnected */ } };
     src.start(t0);
   }
 
@@ -102,18 +116,22 @@ const AudioEngine = (() => {
     g.gain.linearRampToValueAtTime(vol, t0 + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(musicBus);
+    o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (e) { /* already disconnected */ } };
     o.start(t0); o.stop(t0 + dur + 0.02);
   }
 
   function hat(t0, vol) {
-    const bufferSize = Math.floor(ctx.sampleRate * 0.03);
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const d = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-    const src = ctx.createBufferSource(); src.buffer = buffer;
+    if (!hatBuffer) {
+      const bufferSize = Math.floor(ctx.sampleRate * 0.03);
+      hatBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const d = hatBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+    }
+    const src = ctx.createBufferSource(); src.buffer = hatBuffer;
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000;
     const g = ctx.createGain(); g.gain.value = vol;
     src.connect(hp); hp.connect(g); g.connect(musicBus);
+    src.onended = () => { try { src.disconnect(); hp.disconnect(); g.disconnect(); } catch (e) { /* already disconnected */ } };
     src.start(t0);
   }
 
@@ -126,15 +144,20 @@ const AudioEngine = (() => {
     if (stepIdx % 2 === 0) hat(t0, stepIdx % 4 === 0 ? 0.25 : 0.12);
   }
 
-  function startMusic() {
+  function startMusic(reset) {
     if (!musicOn) return;
     const c = ensureCtx(); if (!c) return;
     if (musicTimer) return;
-    musicStep = 0;
+    if (reset !== false) musicStep = 0;
     nextStepTime = c.currentTime + 0.08;
     musicTimer = window.setInterval(() => {
-      if (!ctx) return;
-      while (nextStepTime < ctx.currentTime + 0.6) {
+      if (!ctx || !musicOn) return;
+      const now = ctx.currentTime;
+      // Browsers heavily throttle background timers. Never try to catch
+      // up by scheduling minutes of stale notes in a single callback.
+      if (nextStepTime < now - 0.25) nextStepTime = now + 0.05;
+      let guard = 0;
+      while (nextStepTime < now + 0.6 && guard++ < 16) {
         scheduleStep(musicStep, nextStepTime);
         nextStepTime += STEP_DUR;
         musicStep = (musicStep + 1) % 32;
@@ -206,12 +229,20 @@ const AudioEngine = (() => {
      key press creates the context and starts the music. */
   function unlock() {
     const c = ensureCtx();
-    if (c && musicOn && !musicTimer) startMusic();
+    if (c && musicOn && !musicTimer) startMusic(false);
   }
 
   if (typeof window !== 'undefined' && window.addEventListener) {
     ['pointerdown', 'keydown', 'touchend'].forEach(evt => {
       window.addEventListener(evt, unlock, { passive: true });
+    });
+    window.addEventListener('pagehide', stopMusic);
+    window.addEventListener('pageshow', () => { if (ctx && musicOn) startMusic(false); });
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopMusic();
+      else if (ctx && musicOn) startMusic(false);
     });
   }
 
