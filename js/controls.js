@@ -71,24 +71,46 @@ const Controls = (() => {
 
   function initSwipe(element, onDirection) {
     if (!element) return;
-    let startX = 0, startY = 0, tracking = false;
-    element.addEventListener('touchstart', (e) => {
-      const t = e.changedTouches[0];
-      startX = t.clientX; startY = t.clientY; tracking = true;
-    }, { passive: true });
-    element.addEventListener('touchmove', (e) => {
-      if (tracking && e.cancelable) e.preventDefault();
-    }, { passive: false });
-    element.addEventListener('touchend', (e) => {
-      if (!tracking) return;
-      tracking = false;
-      const t = e.changedTouches[0];
-      const dx = t.clientX - startX, dy = t.clientY - startY;
+    let pointerId = null, startX = 0, startY = 0, fired = false;
+
+    function threshold() {
+      const rect = element.getBoundingClientRect ? element.getBoundingClientRect() : { width: 0, height: 0 };
+      const edge = Math.min(rect.width || 600, rect.height || 600);
+      return Math.max(18, Math.min(32, edge * 0.06));
+    }
+    function move(ev) {
+      if (pointerId === null || ev.pointerId !== pointerId) return;
+      if (ev.cancelable) ev.preventDefault();
+      if (fired) return;
+      const dx = ev.clientX - startX, dy = ev.clientY - startY;
       const absX = Math.abs(dx), absY = Math.abs(dy);
-      if (Math.max(absX, absY) < 22) return;
-      if (absX > absY) onDirection(dx > 0 ? DIR.right : DIR.left);
+      if (Math.max(absX, absY) < threshold()) return;
+      fired = true; // one intentional turn per gesture; lift cannot duplicate it
+      if (absX >= absY) onDirection(dx > 0 ? DIR.right : DIR.left);
       else onDirection(dy > 0 ? DIR.down : DIR.up);
-    }, { passive: true });
+    }
+    function end(ev) {
+      if (pointerId === null || ev.pointerId !== pointerId) return;
+      move(ev); // also catches very fast swipes that had no move event
+      pointerId = null;
+      fired = false;
+    }
+    element.addEventListener('pointerdown', (ev) => {
+      if (pointerId !== null || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      // Overlay buttons live inside the board frame. Never capture their
+      // pointer or a tap can be retargeted away from the button's click.
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, [role="button"]')) return;
+      pointerId = ev.pointerId; startX = ev.clientX; startY = ev.clientY; fired = false;
+      try { element.setPointerCapture && element.setPointerCapture(ev.pointerId); } catch (e) { /* noop */ }
+    });
+    element.addEventListener('pointermove', move, { passive: false });
+    element.addEventListener('pointerup', end);
+    element.addEventListener('pointercancel', (ev) => {
+      if (ev.pointerId === pointerId) { pointerId = null; fired = false; }
+    });
+    element.addEventListener('lostpointercapture', (ev) => {
+      if (ev.pointerId === pointerId) { pointerId = null; fired = false; }
+    });
   }
 
   /* Hold-to-repeat D-pad: fire immediately, then repeat at a steady
@@ -102,7 +124,7 @@ const Controls = (() => {
 
       let repeatTimer = null;
       let activePointer = null;
-      let lastFire = 0;
+      let lastFire = -Infinity;
 
       const fire = () => {
         const now = performance.now();
@@ -113,7 +135,8 @@ const Controls = (() => {
           try { navigator.vibrate(12); } catch (e) { /* unsupported */ }
         }
       };
-      const stopRepeat = () => {
+      const stopRepeat = (ev) => {
+        if (ev && ev.pointerId !== undefined && activePointer !== null && ev.pointerId !== activePointer) return;
         if (repeatTimer) { window.clearInterval(repeatTimer); repeatTimer = null; }
         activePointer = null;
         btn.classList.remove('is-held');
@@ -137,12 +160,30 @@ const Controls = (() => {
       btn.addEventListener('keydown', (e) => {
         if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); fire(); }
       });
+      const stopAll = () => stopRepeat();
+      window.addEventListener('blur', stopAll);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
     });
 
     const center = document.getElementById('dpadCenter');
     if (center) {
-      const fireCenter = (e) => { e.preventDefault(); if (handlers.onCenter) handlers.onCenter(); };
-      center.addEventListener('pointerdown', fireCenter);
+      let centerPointer = null;
+      const releaseCenter = (ev) => {
+        if (ev && ev.pointerId !== undefined && ev.pointerId !== centerPointer) return;
+        centerPointer = null;
+      };
+      const fireCenter = (e) => {
+        e.preventDefault();
+        if (handlers.onCenter) handlers.onCenter();
+      };
+      center.addEventListener('pointerdown', (e) => {
+        if (centerPointer !== null) return;
+        centerPointer = e.pointerId === undefined ? null : e.pointerId;
+        fireCenter(e);
+      });
+      center.addEventListener('pointerup', releaseCenter);
+      center.addEventListener('pointercancel', releaseCenter);
+      center.addEventListener('lostpointercapture', releaseCenter);
       center.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') fireCenter(e); });
     }
   }

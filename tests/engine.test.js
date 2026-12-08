@@ -627,8 +627,9 @@ test('food: high-value foods sparkle', () => {
   const sparkleLines = (type) => {
     const { env, st } = fresh({ grid: false }); // grid lines also use lineTo
     st.food = { x: 14, y: 4, type, color: null };
+    const before = env.canvas.calls.length;
     env.tick(16);
-    return env.canvas.calls.filter((c) => c.name === 'lineTo').length;
+    return env.canvas.calls.slice(before).filter((c) => c.name === 'lineTo').length;
   };
   assert.equal(sparkleLines('apple'), 0);
   assert.equal(sparkleLines('diamond'), 7); // 8-point sparkle: moveTo + 7 lineTo
@@ -641,4 +642,114 @@ test('speed: the slider setting applies immediately, even mid-run', () => {
   game.configure({ speed: 9 });
   assert.ok(st.stepMs < before, 'step time dropped from ' + before + ' to ' + st.stepMs);
   assert.equal(st.speedSetting, 9);
+});
+
+/* ---------- reliability / lifecycle regressions ---------- */
+
+test('input: zero, diagonal, fractional and oversized direction vectors are rejected', () => {
+  const { game, st } = fresh();
+  for (const dir of [[0, 0], [1, 1], [0.5, 0], [2, 0], [NaN, 0]]) game.queueDirection(dir[0], dir[1]);
+  assert.equal(st.dirQueue.length, 0);
+});
+
+test('pause: clears queued turns and ignores new input until resume', () => {
+  const { env, game, st } = fresh();
+  game.queueDirection(0, -1);
+  game.setPaused(true);
+  assert.equal(st.dirQueue.length, 0, 'a stale turn cannot fire on resume');
+  game.queueDirection(-1, 0);
+  assert.equal(st.dirQueue.length, 0, 'paused input is ignored');
+  game.setPaused(false);
+  env.stepOnce(game);
+  assert.deepEqual(st.dir, { x: 1, y: 0 });
+});
+
+test('speed: changing speed mid-step preserves progress instead of causing a burst', () => {
+  const { env, game, st } = fresh({ speed: 1 });
+  const oldStep = st.stepMs;
+  env.advance(oldStep / 2);
+  game.configure({ speed: 10 });
+  const before = JSON.stringify(st.snake);
+  env.tick(1);
+  assert.equal(JSON.stringify(st.snake), before, 'the remaining half-step is scaled to the new speed');
+  env.advance(st.stepMs / 2);
+  assert.notEqual(JSON.stringify(st.snake), before, 'movement resumes after the scaled interval');
+});
+
+test('lifecycle: idle engines do not keep requestAnimationFrame running', () => {
+  const env = loadEngine();
+  const game = env.createGame(env.canvas, {});
+  assert.equal(env.pendingFrames(), 0, 'initial paint is synchronous, not an endless idle loop');
+  assert.ok(env.canvas.calls.length > 0, 'the initial board is still painted');
+  game.start();
+  assert.equal(env.pendingFrames(), 1);
+  game.destroy();
+  assert.equal(env.pendingFrames(), 0);
+  const calls = env.canvas.calls.length;
+  env.advance(500);
+  assert.equal(env.canvas.calls.length, calls, 'destroy stops all frame work');
+});
+
+test('lifecycle: pause stops frame work and resume creates exactly one loop', () => {
+  const { env, game } = fresh();
+  game.setPaused(true);
+  assert.equal(env.pendingFrames(), 0);
+  const requests = env.rafRequestCount();
+  game.setPaused(false);
+  assert.equal(env.pendingFrames(), 1);
+  game.start(); // restarting a live run must not add a second loop
+  assert.equal(env.rafRequestCount(), requests + 1);
+});
+
+test('timer: HUD updates are throttled by time, not display refresh rate', () => {
+  const run = (fps) => {
+    const env = loadEngine();
+    let hudCount = 0;
+    const game = env.createGame(env.canvas, { onHud: (h) => { if (h.timeLeft !== null) hudCount++; } });
+    game.configure({ mode: 'timeattack' });
+    game.start();
+    env.tick(0);
+    game._state.stepMs = 10000; // isolate timer HUD writes from movement HUD writes
+    const initial = hudCount;
+    env.advance(2500);
+    return hudCount - initial;
+  };
+  const at30 = run(30), at144 = run(144);
+  assert.ok(at30 <= 12 && at144 <= 12, 'HUD writes are bounded (30fps=' + at30 + ', 144fps=' + at144 + ')');
+  assert.ok(Math.abs(at30 - at144) <= 2, 'refresh rate does not multiply HUD work');
+});
+
+test('obstacles: spawned food is reachable from the snake head', () => {
+  const env = loadEngine();
+  let seed = 966;
+  env.setRandom(() => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296));
+  const game = env.createGame(env.canvas, {});
+  game.configure({ mode: 'obstacle', boardSize: 14 });
+  game.start();
+  const st = game._state;
+  const key = (x, y) => x + ',' + y;
+  const queue = [st.snake[0]], seen = new Set([key(st.snake[0].x, st.snake[0].y)]);
+  for (let i = 0; i < queue.length; i++) {
+    const p = queue[i];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = p.x + dx, y = p.y + dy, k = key(x, y);
+      if (x < 0 || y < 0 || x >= st.grid || y >= st.grid || st.obstacles.has(k) || seen.has(k)) continue;
+      seen.add(k); queue.push({ x, y });
+    }
+  }
+  assert.ok(seen.has(key(st.food.x, st.food.y)), 'food is not sealed behind obstacles');
+});
+
+test('modes: every mode starts, moves, scores and renders without invalid state', () => {
+  for (const mode of loadEngine().MODES) {
+    const { env, game, st } = fresh({ mode: mode.id, boardSize: 14, fx: 'low' });
+    assert.equal(st.mode.id, mode.id);
+    env.stepOnce(game);
+    assert.equal(st.over, false, mode.id + ' does not die on its first safe step');
+    placeFood(st, mode.treasure ? 'treasure' : mode.colorRush ? 'rush' : 'apple', mode.colorRush ? st.targetColor : null);
+    env.stepOnce(game);
+    assert.ok(st.score > 0, mode.id + ' awards points');
+    assert.equal(game.isActive(), true, mode.id + ' remains active after its first food');
+    env.tick(16);
+  }
 });

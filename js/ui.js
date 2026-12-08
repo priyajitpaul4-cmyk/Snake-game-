@@ -29,6 +29,12 @@ const UI = (() => {
     qsa('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.nav === name));
     const nav = qs('#navLinks');
     if (nav) nav.classList.remove('open');
+    const navToggle = qs('#navToggle');
+    if (navToggle) navToggle.setAttribute('aria-expanded', 'false');
+    qsa('.nav-link').forEach(a => {
+      if (a.dataset.nav === name) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
     if (name === 'play') {
       // Hand the keyboard back to the game, so Space / Enter / arrows work
       // right after arriving from a link or button.
@@ -36,8 +42,15 @@ const UI = (() => {
       if (canvas && typeof canvas.focus === 'function') {
         try { canvas.focus({ preventScroll: true }); } catch (e) { /* noop */ }
       }
+    } else {
+      const heading = qs('#view-' + name + ' h1, #view-' + name + ' h2');
+      if (heading) {
+        heading.setAttribute('tabindex', '-1');
+        try { heading.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+      }
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
   /* ---------- Toasts ---------- */
@@ -48,7 +61,8 @@ const UI = (() => {
     el.className = 'toast';
     el.innerHTML = html;
     wrap.appendChild(el);
-    window.setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(24px)'; }, (ms || 3200) - 250);
+    while (wrap.children.length > 4) wrap.firstElementChild.remove();
+    window.setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateX(24px)'; }, Math.max(0, (ms || 3200) - 250));
     window.setTimeout(() => el.remove(), ms || 3200);
   }
 
@@ -56,33 +70,48 @@ const UI = (() => {
   function confirmModal(title, message) {
     return new Promise((resolve) => {
       const overlay = qs('#modalOverlay');
+      const confirmBtn = qs('#modalConfirm');
+      const cancelBtn = qs('#modalCancel');
+      const previousFocus = document.activeElement;
+      const background = qsa('#main, .navbar, .footer');
+      const previousInert = background.map(el => el.hasAttribute('inert'));
       qs('#modalTitle').textContent = title || 'Are you sure?';
       qs('#modalMsg').textContent = message || '';
       overlay.hidden = false;
-      const confirmBtn = qs('#modalConfirm');
-      const cancelBtn = qs('#modalCancel');
+      background.forEach(el => el.setAttribute('inert', ''));
       confirmBtn.focus();
       let settled = false;
       function done(result) {
         if (settled) return; // a key press can also trigger the focused button's click
         settled = true;
         overlay.hidden = true;
+        background.forEach((el, i) => { if (!previousInert[i]) el.removeAttribute('inert'); });
         confirmBtn.removeEventListener('click', onConfirm);
         cancelBtn.removeEventListener('click', onCancel);
         overlay.removeEventListener('click', onBackdrop);
         document.removeEventListener('keydown', onKey);
+        if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
+          try { previousFocus.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+        }
         resolve(result);
       }
       function onConfirm() { done(true); }
       function onCancel() { done(false); }
       function onBackdrop(e) { if (e.target === overlay) done(false); }
       function onKey(e) {
-        if (e.code === 'Escape') done(false);
-        // Enter confirms — unless Cancel has the focus
-        if (e.code === 'Enter' && document.activeElement !== cancelBtn) done(true);
+        if (e.code === 'Escape') { e.preventDefault(); done(false); return; }
+        if (e.code === 'Tab') {
+          // Only the two dialog actions are reachable while it is open.
+          if (e.shiftKey && document.activeElement === confirmBtn) { e.preventDefault(); cancelBtn.focus(); }
+          else if (!e.shiftKey && document.activeElement === confirmBtn) { e.preventDefault(); cancelBtn.focus(); }
+          else if (!e.shiftKey && document.activeElement === cancelBtn) { e.preventDefault(); confirmBtn.focus(); }
+          return;
+        }
+        // Enter confirms — unless Cancel has the focus.
+        if (e.code === 'Enter' && document.activeElement !== cancelBtn) { e.preventDefault(); done(true); }
       }
       confirmBtn.addEventListener('click', onConfirm);
-      qs('#modalCancel').addEventListener('click', onCancel);
+      cancelBtn.addEventListener('click', onCancel);
       overlay.addEventListener('click', onBackdrop);
       document.addEventListener('keydown', onKey);
     });
@@ -191,6 +220,11 @@ const UI = (() => {
     const p = Achievements.progress();
     qs('#achProgressText').textContent = p.unlocked + ' / ' + p.total + ' unlocked';
     qs('#achProgressBar').style.width = (p.total ? (p.unlocked / p.total) * 100 : 0) + '%';
+    const progress = qs('#achProgress');
+    if (progress) {
+      progress.setAttribute('aria-valuemax', String(p.total));
+      progress.setAttribute('aria-valuenow', String(p.unlocked));
+    }
   }
 
   function renderAll() {

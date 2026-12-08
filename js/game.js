@@ -87,6 +87,7 @@ function createGame(canvas, callbacks) {
   canvas.height = LOGICAL * dpr;
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
+  const boardCaches = new Map(); // at most two static 600×600 board layers
 
   const state = {
     mode: MODES[0],
@@ -97,7 +98,7 @@ function createGame(canvas, callbacks) {
     score: 0, foodEaten: 0, level: 1,
     comboStreak: 0, comboMult: 1, comboTimer: 0,
     bonusCollected: 0, foodsSinceBonus: 0,
-    running: false, paused: false, over: false,
+    running: false, paused: false, over: false, destroyed: false,
     acc: 0, lastTs: 0, rafId: 0, clock: 0,
     stepMs: 150, baseStepMs: 150,
     elapsed: 0, timeLeft: 0,
@@ -130,7 +131,17 @@ function createGame(canvas, callbacks) {
     const floor = state.mode.endless ? 42 : 55;
     let ms = Math.max(floor, state.baseStepMs * drop);
     if (state.mode.slowStart) ms *= state.mode.slowStart;
-    return ms;
+    return Math.round(ms * 10) / 10;
+  }
+
+  /* Preserve fractional progress when speed changes so a slower setting
+     cannot accidentally discharge several queued moves at once. */
+  function setStepMs(next) {
+    const previous = state.stepMs;
+    state.stepMs = next;
+    if (previous > 0 && next > 0 && previous !== next) {
+      state.acc = Math.max(0, state.acc) * (next / previous);
+    }
   }
 
   /* Perceived brightness of a #rgb / #rrggbb colour (0–255). */
@@ -180,6 +191,7 @@ function createGame(canvas, callbacks) {
     state.bonus = null; state.bonusCollected = 0; state.foodsSinceBonus = 0;
     state.elapsed = 0; state.timeLeft = state.mode.timeLimit;
     state.over = false; state.paused = false; state.acc = 0;
+    timeHudAcc = 0;
     state.particles = []; state.rings = []; state.trail = []; state.eatGhost = null;
     state.shake = 0; state.pulse = 0;
     state.levelFlash = 0; state.deathWave = 0; state.celebrate = 0;
@@ -201,14 +213,31 @@ function createGame(canvas, callbacks) {
     spawnFood();
   }
 
-  function freeCells() {
+  function freeCells(reachableOnly) {
     const g = state.grid, used = new Set(state.snake.map(s => s.x + ',' + s.y));
     state.obstacles.forEach(k => used.add(k));
     if (state.food) used.add(state.food.x + ',' + state.food.y);
     if (state.bonus) used.add(state.bonus.x + ',' + state.bonus.y);
+    let reachable = null;
+    if (reachableOnly && state.obstacles.size && state.snake.length) {
+      // Obstacles are static, so flood-fill once and never spawn loot in
+      // a sealed region the snake cannot reach.
+      reachable = new Set();
+      const queue = [state.snake[0]];
+      reachable.add(queue[0].x + ',' + queue[0].y);
+      for (let i = 0; i < queue.length; i++) {
+        const p = queue[i];
+        for (const d of [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }]) {
+          const x = p.x + d.x, y = p.y + d.y, key = x + ',' + y;
+          if (x < 0 || y < 0 || x >= g || y >= g || state.obstacles.has(key) || reachable.has(key)) continue;
+          reachable.add(key); queue.push({ x, y });
+        }
+      }
+    }
     const cells = [];
     for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
-      if (!used.has(x + ',' + y)) cells.push({ x, y });
+      const key = x + ',' + y;
+      if (!used.has(key) && (!reachable || reachable.has(key))) cells.push({ x, y });
     }
     return cells;
   }
@@ -226,7 +255,7 @@ function createGame(canvas, callbacks) {
   }
 
   function spawnFood() {
-    const cells = freeCells();
+    const cells = freeCells(true);
     if (!cells.length) { state.food = null; return; }
     const cell = cells[Math.floor(Math.random() * cells.length)];
     const type = pickFoodType();
@@ -239,7 +268,7 @@ function createGame(canvas, callbacks) {
 
   function spawnBonus() {
     if (!state.mode.bonus) return;
-    const cells = freeCells();
+    const cells = freeCells(true);
     if (!cells.length) return;
     const cell = cells[Math.floor(Math.random() * cells.length)];
     state.bonus = { x: cell.x, y: cell.y, expires: state.elapsed + 7 };
@@ -247,7 +276,8 @@ function createGame(canvas, callbacks) {
   }
 
   function queueDirection(nx, ny) {
-    if (state.over || !state.running) return;
+    if (state.destroyed || state.over || state.paused || !state.running) return;
+    if (!Number.isInteger(nx) || !Number.isInteger(ny) || Math.abs(nx) + Math.abs(ny) !== 1) return;
     const last = state.dirQueue.length ? state.dirQueue[state.dirQueue.length - 1] : state.dir;
     if (last.x === nx && last.y === ny) return;
     if (last.x === -nx && last.y === -ny) return;
@@ -387,7 +417,7 @@ function createGame(canvas, callbacks) {
         const newLevel = Math.floor(state.foodEaten / foodsPerLevel) + 1;
         if (newLevel !== state.level) {
           state.level = newLevel;
-          state.stepMs = currentStepMs();
+          setStepMs(currentStepMs());
           state.levelFlash = 1;
           if (cb.onLevelUp) cb.onLevelUp(newLevel);
         }
@@ -487,11 +517,35 @@ function createGame(canvas, callbacks) {
   }
 
   /* ---------- Main loop ---------- */
-  function loop(ts) {
+  let timeHudAcc = 0;
+
+  function hasEffects() {
+    return state.particles.length > 0 || state.rings.length > 0 || state.trail.length > 0 ||
+      !!state.eatGhost || state.pulse > 0 || state.shake > 0 || state.levelFlash > 0 ||
+      state.deathWave > 0 || state.themeFade > 0 || state.celebrate > 0;
+  }
+
+  function scheduleLoop(resetClock) {
+    if (state.destroyed || state.rafId || state.paused || (!state.running && !hasEffects())) return;
+    // Anchor to the current clock on start/resume. The next rAF timestamp
+    // is then one normal frame later instead of replaying the whole pause.
+    if (resetClock) state.lastTs = typeof performance !== 'undefined' ? performance.now() : 0;
     state.rafId = requestAnimationFrame(loop);
+  }
+
+  function cancelLoop() {
+    if (state.rafId) cancelAnimationFrame(state.rafId);
+    state.rafId = 0;
+    state.lastTs = 0;
+  }
+
+  function loop(ts) {
+    state.rafId = 0;
+    if (state.destroyed) return;
     if (!state.lastTs) state.lastTs = ts;
     let dt = (ts - state.lastTs) / 1000;
     state.lastTs = ts;
+    if (dt < 0) dt = 0;
     if (dt > 0.1) dt = 0.1;
 
     if (state.running && !state.paused && !state.over) {
@@ -500,8 +554,8 @@ function createGame(canvas, callbacks) {
         state.timeLeft = state.mode.timeLimit - state.elapsed;
         if (state.timeLeft <= 0) { state.timeLeft = 0; emitHud(); gameOver('time'); }
         else {
-          timeHudAcc += 1;
-          if (timeHudAcc % 6 === 0) emitHud();
+          timeHudAcc += dt;
+          if (timeHudAcc >= 0.25) { timeHudAcc = 0; emitHud(); }
         }
       }
       if (!state.over) {
@@ -513,6 +567,9 @@ function createGame(canvas, callbacks) {
           step();
           if (state.over) break;
         }
+        // Defensive clamp after an unusually slow frame: never enter a
+        // spiral where each frame tries to repay an unbounded backlog.
+        if (state.acc > state.stepMs * 2) state.acc = state.stepMs * 2;
       }
     }
 
@@ -550,9 +607,8 @@ function createGame(canvas, callbacks) {
     }
 
     render(state.clock);
+    scheduleLoop(false);
   }
-
-  let timeHudAcc = 0;
 
   /* ---------- Rendering ---------- */
   function hexLerp(a, b, t) {
@@ -563,9 +619,9 @@ function createGame(canvas, callbacks) {
     return 'rgb(' + r + ',' + g + ',' + bl + ')';
   }
 
-  function segColor(skin, i, len) {
+  function segColor(skin, i, len, time) {
     if (skin.rainbow) {
-      const hue = (i * 26 + performance.now() / 40) % 360;
+      const hue = (i * 26 + time * 25) % 360;
       return 'hsl(' + hue + ',90%,62%)';
     }
     return hexLerp(skin.from, skin.to, len <= 1 ? 0 : i / (len - 1));
@@ -638,52 +694,75 @@ function createGame(canvas, callbacks) {
     ctx.globalAlpha = layerAlpha;
   }
 
-  /* Paints one complete board look: gradient, checker, atmosphere, grid. */
-  function paintBoard(theme, time, layerAlpha) {
-    const g = state.grid, cell = LOGICAL / g;
+  /* Static board layers do not change between frames. Cache them so a
+     28×28 LCD board does not redraw hundreds of checker/grid rectangles
+     at 60–144 fps on a budget phone. Animated atmosphere stays live. */
+  function boardCacheKey(theme) {
+    return [state.grid, state.showGrid, theme.bg1, theme.bg2, theme.grid, theme.gridStrong, theme.frame, theme.pattern].join('|');
+  }
 
-    // Themed board background with vertical gradient
-    const boardGrad = ctx.createLinearGradient(0, 0, 0, LOGICAL);
+  function drawBoardBase(target, theme) {
+    const g = state.grid, cell = LOGICAL / g;
+    const boardGrad = target.createLinearGradient(0, 0, 0, LOGICAL);
     boardGrad.addColorStop(0, theme.bg1);
     boardGrad.addColorStop(1, theme.bg2);
-    ctx.globalAlpha = layerAlpha;
-    ctx.fillStyle = boardGrad;
-    ctx.fillRect(-16, -16, LOGICAL + 32, LOGICAL + 32);
+    target.globalAlpha = 1;
+    target.fillStyle = boardGrad;
+    target.fillRect(0, 0, LOGICAL, LOGICAL);
 
-    // Checker atmosphere
-    ctx.fillStyle = theme.bg1;
-    ctx.globalAlpha = 0.45 * layerAlpha;
+    target.fillStyle = theme.bg1;
+    target.globalAlpha = 0.45;
     for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
-      if ((x + y) % 2 === 0) ctx.fillRect(x * cell, y * cell, cell, cell);
+      if ((x + y) % 2 === 0) target.fillRect(x * cell, y * cell, cell, cell);
     }
-    ctx.globalAlpha = layerAlpha;
+    target.globalAlpha = 1;
 
-    renderPattern(theme, time, layerAlpha);
-
-    // Grid lines (or LCD chunky cells)
     if (state.showGrid) {
       if (theme.pattern === 'scanlines' && theme.frame === 'lcd') {
-        ctx.strokeStyle = theme.grid;
-        ctx.lineWidth = 1;
+        target.strokeStyle = theme.grid;
+        target.lineWidth = 1;
         for (let y = 0; y < g; y++) for (let x = 0; x < g; x++) {
-          if ((x + y) % 2 === 0) ctx.strokeRect(x * cell + 0.5, y * cell + 0.5, cell, cell);
+          if ((x + y) % 2 === 0) target.strokeRect(x * cell + 0.5, y * cell + 0.5, cell, cell);
         }
       } else {
-        ctx.strokeStyle = theme.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
+        target.strokeStyle = theme.grid;
+        target.lineWidth = 1;
+        target.beginPath();
         for (let i = 1; i < g; i++) {
-          ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, LOGICAL);
-          ctx.moveTo(0, i * cell); ctx.lineTo(LOGICAL, i * cell);
+          target.moveTo(i * cell, 0); target.lineTo(i * cell, LOGICAL);
+          target.moveTo(0, i * cell); target.lineTo(LOGICAL, i * cell);
         }
-        ctx.stroke();
-        // Stronger border lines for the retro frame look
-        ctx.strokeStyle = theme.gridStrong || theme.grid;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(1, 1, LOGICAL - 2, LOGICAL - 2);
+        target.stroke();
+        target.strokeStyle = theme.gridStrong || theme.grid;
+        target.lineWidth = 2;
+        target.strokeRect(1, 1, LOGICAL - 2, LOGICAL - 2);
       }
     }
-    ctx.globalAlpha = 1;
+  }
+
+  function getBoardCache(theme) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    const key = boardCacheKey(theme);
+    if (boardCaches.has(key)) return boardCaches.get(key);
+    const layer = document.createElement('canvas');
+    layer.width = LOGICAL; layer.height = LOGICAL;
+    const target = layer.getContext('2d');
+    if (!target) return null;
+    drawBoardBase(target, theme);
+    boardCaches.set(key, layer);
+    while (boardCaches.size > 2) boardCaches.delete(boardCaches.keys().next().value);
+    return layer;
+  }
+
+  /* Paints one complete board look: cached base, atmosphere and grid. */
+  function paintBoard(theme, time, layerAlpha) {
+    ctx.save();
+    ctx.globalAlpha = layerAlpha;
+    const cached = getBoardCache(theme);
+    if (cached) ctx.drawImage(cached, 0, 0, LOGICAL, LOGICAL);
+    else drawBoardBase(ctx, theme);
+    renderPattern(theme, time, layerAlpha);
+    ctx.restore();
   }
 
   /* Draws one food item at its cell, scaled by `pulse`. */
@@ -799,7 +878,7 @@ function createGame(canvas, callbacks) {
       ctx.save();
 
       // Gradient body: color shifts along length (galaxy/rainbow handled specially)
-      let fillStyle = i === 0 ? skin.head : segColor(skin, i, len);
+      let fillStyle = i === 0 ? skin.head : segColor(skin, i, len, time);
       if (skin.fx === 'galaxy' || skin.fx === 'gradient') {
         const segGrad = ctx.createLinearGradient(x, y, x + size, y + size);
         segGrad.addColorStop(0, hexLerp(skin.from, skin.to, idxNorm));
@@ -959,6 +1038,9 @@ function createGame(canvas, callbacks) {
     const theme = activeTheme();
 
     ctx.save();
+    // Clear the overscan area too, so screen shake never leaves trails.
+    ctx.fillStyle = theme.bg1;
+    ctx.fillRect(-16, -16, LOGICAL + 32, LOGICAL + 32);
     if (state.shake > 0) {
       ctx.translate((Math.random() - 0.5) * 10 * state.shake, (Math.random() - 0.5) * 10 * state.shake);
     }
@@ -1033,7 +1115,7 @@ function createGame(canvas, callbacks) {
       ctx.globalAlpha = state.levelFlash;
       ctx.strokeStyle = skin.head;
       ctx.lineWidth = cell * 0.14;
-      ctx.shadowColor = skin.glow; ctx.shadowBlur = 20;
+      if (glowStrength() > 0) { ctx.shadowColor = skin.glow; ctx.shadowBlur = glowStrength(); }
       ctx.beginPath(); ctx.arc(hx, hy, rr, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
@@ -1051,25 +1133,42 @@ function createGame(canvas, callbacks) {
   }
 
   function start() {
+    if (state.destroyed) return;
     reset();
     state.running = true;
-    state.lastTs = 0;
-    state.acc = 0;
+    state.paused = false;
     emitHud();
-    if (!state.rafId) state.rafId = requestAnimationFrame(loop);
+    scheduleLoop(true);
   }
 
   function pauseToggle() {
     if (!state.running || state.over) return state.paused;
     state.paused = !state.paused;
+    if (state.paused) { state.dirQueue = []; cancelLoop(); }
+    else scheduleLoop(true);
     return state.paused;
   }
 
   function setPaused(value) {
-    if (state.running && !state.over) state.paused = !!value;
+    if (!state.running || state.over) return;
+    const next = !!value;
+    if (state.paused === next) return;
+    state.paused = next;
+    if (next) { state.dirQueue = []; cancelLoop(); }
+    else scheduleLoop(true);
+  }
+
+  function destroy() {
+    state.destroyed = true;
+    state.running = false;
+    state.paused = false;
+    cancelLoop();
+    boardCaches.clear();
+    state.particles = []; state.rings = []; state.trail = []; state.eatGhost = null;
   }
 
   function configure(opts) {
+    if (state.destroyed) return;
     opts = opts || {};
     const before = activeTheme();
 
@@ -1079,7 +1178,7 @@ function createGame(canvas, callbacks) {
       state.speedSetting = Math.min(10, Math.max(1, opts.speed | 0));
       // Takes effect immediately, even mid-run
       state.baseStepMs = speedToMs(Math.min(10, Math.max(1, state.speedSetting + (state.mode.speedBonus || 0))));
-      state.stepMs = currentStepMs();
+      setStepMs(currentStepMs());
     }
     if (opts.skin && SKINS[opts.skin]) state.skin = opts.skin;
     if (opts.food) state.foodChoice = FOODS[opts.food] ? opts.food : 'random';
@@ -1103,18 +1202,25 @@ function createGame(canvas, callbacks) {
       state.prevTheme = before;
       state.themeFade = 1;
     }
+    // Idle and paused boards are render-on-demand rather than burning a
+    // permanent animation frame. Finished effects may still need to settle.
+    if (!state.running || state.paused) {
+      render(state.clock);
+      if (!state.paused) scheduleLoop(false);
+    }
   }
 
   function isActive() { return state.running && !state.over; }
   function isPaused() { return state.paused; }
   function getState() { return { mode: state.mode.id, score: state.score, over: state.over, running: state.running }; }
 
-  // Initial paint so the board isn't blank behind overlays
+  // Initial paint so the board isn't blank behind overlays. No idle rAF
+  // is scheduled until a run or a visible effect actually needs one.
   reset();
   state.running = false;
-  state.rafId = requestAnimationFrame(loop);
+  render(state.clock);
 
-  const api = { start, pauseToggle, setPaused, configure, queueDirection, isActive, isPaused, getState, MODES, SKINS, BOARD_THEMES, FOODS };
+  const api = { start, pauseToggle, setPaused, configure, queueDirection, destroy, isActive, isPaused, getState, MODES, SKINS, BOARD_THEMES, FOODS };
   // Test seam: the live state is exposed only when explicitly requested.
   if (typeof window !== 'undefined' && window.__SNAKE_DEBUG__) api._state = state;
   return api;

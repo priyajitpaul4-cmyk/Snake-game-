@@ -23,8 +23,10 @@ try { ({ JSDOM, VirtualConsole } = require('jsdom')); } catch (e) { /* jsdom is 
 const SCRIPTS = ['storage.js', 'audio.js', 'achievements.js', 'game.js', 'controls.js', 'ui.js', 'app.js'];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function boot() {
+async function boot(options) {
+  options = options || {};
   const errors = [];
+  const scrollCalls = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => { if (!/Not implemented/.test(e.message)) errors.push(e); });
   vc.on('error', (...args) => errors.push(args.join(' ')));
@@ -37,8 +39,10 @@ function boot() {
     virtualConsole: vc
   });
   const { window } = dom;
-  window.scrollTo = () => {};
+  window.scrollTo = (arg) => scrollCalls.push(arg);
   window.__SNAKE_DEBUG__ = true;
+  if (options.saved) window.localStorage.setItem('snakeArcade.v1', JSON.stringify(options.saved));
+  window.matchMedia = options.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
   // Every <canvas> gets a validating 2D context (see helpers/engine.js)
   const canvases = new Map();
@@ -50,6 +54,9 @@ function boot() {
   for (const file of SCRIPTS) {
     window.eval(fs.readFileSync(path.join(ROOT, 'js', file), 'utf8'));
   }
+  // Dispatch synchronously so boot is complete when boot() returns. The
+  // production init guard makes jsdom's later native event a no-op.
+  window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
 
   const $ = (sel) => window.document.querySelector(sel);
   const $$ = (sel) => Array.from(window.document.querySelectorAll(sel));
@@ -65,11 +72,11 @@ function boot() {
     return { x: last[0] / 30 - 0.5, y: last[1] / 30 - 0.5 };
   };
 
-  return { dom, window, errors, $, $$, saved, fire, key, head, canvasOf };
+  return { dom, window, errors, scrollCalls, $, $$, saved, fire, key, head, canvasOf };
 }
 
-test('app: boots cleanly and renders every existing section', { skip: !JSDOM && 'jsdom is not installed' }, (ctx) => {
-  const t = boot();
+test('app: boots cleanly and renders every existing section', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
   ctx.after(() => t.dom.window.close());
   assert.deepEqual(t.errors, [], 'no script errors during boot');
 
@@ -89,8 +96,8 @@ test('app: boots cleanly and renders every existing section', { skip: !JSDOM && 
   assert.ok(t.canvasOf('#gameCanvas').calls.length > 0, 'the board was painted');
 });
 
-test('app: navigation, tabs and the look picker work end to end', { skip: !JSDOM && 'jsdom is not installed' }, (ctx) => {
-  const t = boot();
+test('app: navigation, tabs and the look picker work end to end', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
   ctx.after(() => t.dom.window.close());
 
   t.$('[data-nav="settings"]').click();
@@ -140,8 +147,8 @@ test('app: navigation, tabs and the look picker work end to end', { skip: !JSDOM
   assert.deepEqual(t.errors, []);
 });
 
-test('app: settings persist and D-pad visibility follows the setting', { skip: !JSDOM && 'jsdom is not installed' }, (ctx) => {
-  const t = boot();
+test('app: settings persist and D-pad visibility follows the setting', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
   ctx.after(() => t.dom.window.close());
   t.$('[data-nav="settings"]').click();
 
@@ -168,8 +175,8 @@ test('app: settings persist and D-pad visibility follows the setting', { skip: !
   assert.deepEqual(t.errors, []);
 });
 
-test('app: typing in a form control never triggers game shortcuts', { skip: !JSDOM && 'jsdom is not installed' }, (ctx) => {
-  const t = boot();
+test('app: typing in a form control never triggers game shortcuts', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
   ctx.after(() => t.dom.window.close());
   const soundBefore = t.$('#soundBtn').textContent;
   const keys = ['KeyF', 'KeyM', 'KeyP', 'Space', 'ArrowLeft', 'Enter'];
@@ -194,7 +201,7 @@ test('app: typing in a form control never triggers game shortcuts', { skip: !JSD
 });
 
 test('app: a full run — start, steer with D-pad and keys, pause, crash, results', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
-  const t = boot();
+  const t = await boot();
   ctx.after(() => t.dom.window.close());
 
   t.$('[data-nav="play"]').click();
@@ -251,7 +258,7 @@ test('app: a full run — start, steer with D-pad and keys, pause, crash, result
 });
 
 test('app: leaving the arena holds the run, and game keys are inert elsewhere', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
-  const t = boot();
+  const t = await boot();
   ctx.after(() => t.dom.window.close());
 
   // Home view: Enter must not start a game behind the scenes
@@ -295,7 +302,7 @@ test('app: leaving the arena holds the run, and game keys are inert elsewhere', 
 });
 
 test('app: leaving during the countdown cancels it', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
-  const t = boot();
+  const t = await boot();
   ctx.after(() => t.dom.window.close());
 
   t.$('[data-nav="play"]').click();
@@ -315,7 +322,7 @@ test('app: leaving during the countdown cancels it', { skip: !JSDOM && 'jsdom is
 });
 
 test('app: restarting a long run asks first and holds the game meanwhile', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
-  const t = boot();
+  const t = await boot();
   ctx.after(() => t.dom.window.close());
   const game = t.window.__snakeGame;
 
@@ -372,5 +379,112 @@ test('app: restarting a long run asks first and holds the game meanwhile', { ski
   t.$('#modalConfirm').click();
   await wait(30);
   assert.equal(t.$('#countdownEl').hidden, false, 'confirming starts a new countdown');
+  assert.deepEqual(t.errors, []);
+});
+
+test('app: reduced motion is honored for both new and existing players', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const media = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+  const first = await boot({ matchMedia: media });
+  const returning = await boot({ matchMedia: media, saved: { settings: { fx: 'full', smooth: true } } });
+  ctx.after(() => { first.dom.window.close(); returning.dom.window.close(); });
+  assert.equal(first.saved().settings.fx, 'low');
+  assert.equal(first.saved().settings.smooth, false);
+  assert.equal(returning.saved().settings.fx, 'low');
+  assert.equal(returning.saved().settings.smooth, false);
+  assert.deepEqual(first.errors, []);
+  assert.deepEqual(returning.errors, []);
+});
+
+test('app: earned achievements are reconciled on boot', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot({ saved: { stats: { food: 1 }, achievements: {} } });
+  ctx.after(() => t.dom.window.close());
+  assert.ok(t.saved().achievements.first_bite, 'a previously earned badge is restored');
+  assert.equal(t.$$('#achGrid .ach-card.unlocked').length, 1);
+  assert.deepEqual(t.errors, []);
+});
+
+test('app: canceling a countdown does not count as playing with a skin', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
+  ctx.after(() => t.dom.window.close());
+  t.$('[data-nav="play"]').click();
+  t.$('#startBtn').click();
+  t.$('[data-nav="settings"]').click();
+  assert.equal(t.$('#countdownEl').hidden, true);
+  assert.deepEqual(t.saved().stats.skinsUsed, [], 'no run actually started');
+  assert.deepEqual(t.errors, []);
+});
+
+test('app: mobile navigation closes accessibly and tabs support arrow keys', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
+  ctx.after(() => t.dom.window.close());
+  t.$('#navToggle').click();
+  assert.equal(t.$('#navToggle').getAttribute('aria-expanded'), 'true');
+  t.$('[data-nav="settings"]').click();
+  assert.equal(t.$('#navToggle').getAttribute('aria-expanded'), 'false', 'menu state follows view changes');
+  assert.equal(t.$('#navLinks').classList.contains('open'), false);
+
+  t.$('#tabbtn-skins').click();
+  t.$('#tabbtn-skins').dispatchEvent(new t.window.KeyboardEvent('keydown', { code: 'ArrowRight', bubbles: true, cancelable: true }));
+  assert.equal(t.$('#tabbtn-boards').getAttribute('aria-selected'), 'true');
+  assert.equal(t.$('#tab-boards').hidden, false);
+  assert.equal(t.window.document.activeElement.id, 'tabbtn-boards');
+  assert.deepEqual(t.errors, []);
+});
+
+test('app: confirmation dialogs trap focus and restore it to the opener', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
+  ctx.after(() => t.dom.window.close());
+  t.$('[data-nav="settings"]').click();
+  t.$('#resetStatsBtn').focus(); // a real pointer click focuses its button first
+  t.$('#resetStatsBtn').click();
+  assert.equal(t.window.document.activeElement.id, 'modalConfirm');
+  t.key('Tab', t.$('#modalConfirm'));
+  assert.equal(t.window.document.activeElement.id, 'modalCancel');
+  t.key('Tab', t.$('#modalCancel'));
+  assert.equal(t.window.document.activeElement.id, 'modalConfirm');
+  t.key('Escape', t.$('#modalConfirm'));
+  await wait(30);
+  assert.equal(t.window.document.activeElement.id, 'resetStatsBtn');
+  assert.deepEqual(t.errors, []);
+});
+
+test('app: resetting settings also restores the live visual configuration', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
+  ctx.after(() => t.dom.window.close());
+  const game = t.window.__snakeGame;
+  game.configure({ skin: 'fire', boardTheme: 'lava' });
+  const settings = t.window.Store.getSettings();
+  settings.skin = 'fire'; settings.boardTheme = 'lava';
+  t.window.Store.save();
+  t.$('[data-nav="settings"]').click();
+  t.$('#resetSettingsBtn').click();
+  t.$('#modalConfirm').click();
+  await wait(30);
+  assert.equal(game._state.skin, 'neon');
+  assert.equal(game._state.boardTheme, 'dark-arcade');
+  assert.equal(t.saved().settings.skin, 'neon');
+  assert.deepEqual(t.errors, []);
+});
+
+test('app: finishing in another mode cannot complete the daily challenge', { skip: !JSDOM && 'jsdom is not installed' }, async (ctx) => {
+  const t = await boot();
+  ctx.after(() => t.dom.window.close());
+  const dailyMode = t.saved().daily.mode;
+  const wrongMode = dailyMode === 'classic' ? 'wallless' : 'classic';
+  t.$('#dailyPlayBtn').click();
+  t.$('[data-nav="settings"]').click(); // cancel the countdown, retain the pending daily selection
+  t.$('[data-nav="play"]').click();
+  t.$('#modeSelect').value = wrongMode;
+  t.fire(t.$('#modeSelect'), 'change');
+  t.$('#startBtn').click();
+  await wait(2700);
+  const game = t.window.__snakeGame;
+  game._state.score = 1000;
+  game._state.snake = [{ x: 19, y: 10 }, { x: 18, y: 10 }, { x: 17, y: 10 }];
+  game._state.prevSnake = game._state.snake.map((s) => ({ ...s }));
+  game._state.dir = { x: 1, y: 0 }; game._state.dirQueue = []; game._state.food = null;
+  await wait(300);
+  assert.equal(t.$('#overlayOver').hidden, false);
+  assert.equal(t.saved().daily.completed, false, 'the target only counts in its designated mode');
   assert.deepEqual(t.errors, []);
 });

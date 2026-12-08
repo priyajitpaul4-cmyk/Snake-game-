@@ -12,6 +12,8 @@
   var selectedMode = 'classic';
   var dailyActive = false;
   var countdownToken = 0;
+  var countdownTimer = null;
+  var lastScore = -1;
 
   var AVATARS = ['🐍', '😎', '🤠', '🤖', '👽', '🐯', '🦊', '💀'];
   var FOOD_CHOICES = ['apple', 'golden', 'strawberry', 'cherry', 'diamond', 'star', 'orb', 'rainbow', 'mystery', 'coin'];
@@ -45,8 +47,9 @@
 
   function dailyForToday() {
     var now = new Date();
-    var start = new Date(now.getFullYear(), 0, 0);
-    var dayN = Math.floor((now - start) / 86400000);
+    // Use calendar days in UTC for the index so DST changes cannot shift
+    // or repeat a challenge; the displayed date still uses local time.
+    var dayN = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0)) / 86400000);
     var pick = DAILY_POOL[dayN % DAILY_POOL.length];
     return { id: 'd' + now.getFullYear() + '-' + dayN, date: todayKey(), target: pick.target, mode: pick.mode, desc: pick.desc };
   }
@@ -65,7 +68,11 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B1220' : '#E9EFF7');
     var btn = qs('#themeBtn');
-    if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    if (btn) {
+      btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+      btn.setAttribute('aria-pressed', String(theme === 'light'));
+      btn.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+    }
     var select = qs('#setTheme');
     if (select) select.value = theme;
   }
@@ -73,7 +80,12 @@
   function updateSoundIcon() {
     var s = Store.getSettings();
     var btn = qs('#soundBtn');
-    if (btn) btn.textContent = (s.muted || !s.sound) ? '🔇' : '🔊';
+    if (btn) {
+      var silent = s.muted || !s.sound;
+      btn.textContent = silent ? '🔇' : '🔊';
+      btn.setAttribute('aria-pressed', String(!!s.muted));
+      btn.setAttribute('aria-label', s.muted ? 'Unmute sound' : 'Mute sound');
+    }
   }
 
   /* ---------- Board frame styling ---------- */
@@ -112,7 +124,13 @@
   /* Options that can change without restarting the current run. */
   function applyLiveGameOptions() {
     var s = Store.getSettings();
-    game.configure({ grid: s.grid, fx: s.fx || 'full', smooth: s.smooth !== false });
+    // Visual and speed settings are safe mid-run. Mode, board size and
+    // food selection are applied by applyGameConfig() at the next start.
+    game.configure({
+      speed: s.speed, skin: s.skin, grid: s.grid, fx: s.fx || 'full',
+      smooth: s.smooth !== false, boardTheme: s.boardTheme || 'dark-arcade',
+      customColors: { bg1: s.customBg1, bg2: s.customBg2, grid: 'auto' }
+    });
   }
 
   function applyDpadVisibility() {
@@ -152,6 +170,11 @@
 
   function selectMode(id, quiet) {
     if (!MODES.some(function (m) { return m.id === id; })) id = 'classic';
+    if (dailyActive && id !== dailyForToday().mode) {
+      dailyActive = false;
+      qs('#dailyBanner').hidden = true;
+      if (!quiet) UI.toast('Daily challenge exited — this run will not count toward it.');
+    }
     selectedMode = id;
     syncGameOptions();
     if (!quiet && game && game.isActive()) UI.toast('Mode saved — applies from your next game.');
@@ -176,6 +199,9 @@
     hideOverlays();
     qs('#overlayStart').hidden = false;
     qs('#pauseBtn').textContent = '⏸ Pause';
+    qs('#pauseBtn').disabled = true;
+    var center = qs('#dpadCenter');
+    if (center) { center.textContent = '⏸'; center.setAttribute('aria-label', 'Start game'); }
   }
 
   /* ---------- Countdown + start (with restart confirmation) ---------- */
@@ -201,26 +227,33 @@
 
   function doStart() {
     AudioEngine.ensureCtx();
-    var s = Store.getSettings();
-    Store.recordSkinUse(s.skin);
+    if (countdownTimer !== null) { window.clearInterval(countdownTimer); countdownTimer = null; }
     applyGameConfig();
     hideOverlays();
+    qs('#pauseBtn').disabled = true;
     var el = qs('#countdownEl');
     el.hidden = false;
     var myToken = ++countdownToken;
     var n = 3;
     el.textContent = String(n);
     AudioEngine.play('count');
-    var tick = window.setInterval(function () {
-      if (myToken !== countdownToken) { window.clearInterval(tick); return; }
+    countdownTimer = window.setInterval(function () {
+      if (myToken !== countdownToken) { window.clearInterval(countdownTimer); countdownTimer = null; return; }
       n -= 1;
       if (n > 0) { el.textContent = String(n); AudioEngine.play('count'); }
       else if (n === 0) { el.textContent = 'GO!'; AudioEngine.play('go'); }
       else {
-        window.clearInterval(tick);
+        window.clearInterval(countdownTimer);
+        countdownTimer = null;
         el.hidden = true;
+        var s = Store.getSettings();
+        Store.recordSkinUse(s.skin); // only a run that actually started counts
         game.start();
+        AudioEngine.play('start');
         qs('#pauseBtn').textContent = '⏸ Pause';
+        qs('#pauseBtn').disabled = false;
+        var center = qs('#dpadCenter');
+        if (center) center.setAttribute('aria-label', 'Pause game');
         buzz(20);
         canvasFocus();
       }
@@ -231,14 +264,23 @@
     try { qs('#gameCanvas').focus({ preventScroll: true }); } catch (e) { /* noop */ }
   }
 
-  function togglePause() {
-    if (!game) return;
-    if (!game.isActive()) return;
-    var paused = game.pauseToggle();
+  function updatePauseControls(paused) {
     qs('#overlayPause').hidden = !paused;
     qs('#pauseBtn').textContent = paused ? '▶ Resume' : '⏸ Pause';
     var center = qs('#dpadCenter');
-    if (center) center.textContent = paused ? '▶' : '⏸';
+    if (center) {
+      center.textContent = paused ? '▶' : '⏸';
+      center.setAttribute('aria-label', paused ? 'Resume game' : 'Pause game');
+    }
+  }
+
+  function togglePause() {
+    if (!game || !game.isActive()) return;
+    var paused = game.pauseToggle();
+    updatePauseControls(paused);
+    if (paused) {
+      try { qs('#resumeBtn').focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    } else canvasFocus();
     AudioEngine.play('click');
   }
 
@@ -257,7 +299,8 @@
   function cancelCountdown() {
     var cd = qs('#countdownEl');
     if (!cd || cd.hidden) return false;
-    countdownToken++; // the pending interval sees the new token and stops itself
+    countdownToken++;
+    if (countdownTimer !== null) { window.clearInterval(countdownTimer); countdownTimer = null; }
     cd.hidden = true;
     showStartOverlay();
     return true;
@@ -270,10 +313,7 @@
     if (cancelCountdown()) return;
     if (!game.isActive() || game.isPaused()) return;
     game.setPaused(true);
-    qs('#overlayPause').hidden = false;
-    qs('#pauseBtn').textContent = '▶ Resume';
-    var center = qs('#dpadCenter');
-    if (center) center.textContent = '▶';
+    updatePauseControls(true);
   }
 
   /* ---------- Game callbacks ---------- */
@@ -286,7 +326,17 @@
   }
 
   function onHud(h) {
+    var scoreIncreased = h.score > lastScore;
     put(['#scoreVal', '#miniScore'], h.score);
+    if (scoreIncreased && lastScore >= 0 && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      ['#scoreVal', '#miniScore'].forEach(function (sel) {
+        var el = qs(sel);
+        if (el && typeof el.animate === 'function') {
+          el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', color: '#FDE047' }, { transform: 'scale(1)' }], { duration: 180, easing: 'ease-out' });
+        }
+      });
+    }
+    lastScore = h.score;
     put(['#highVal', '#miniBest'], h.best);
     put(['#foodVal'], h.food);
     put(['#levelVal', '#miniLevel'], h.level);
@@ -382,8 +432,10 @@
       overStat('Time', UI.formatTime(result.timeSec));
     qs('#overlayOver').hidden = false;
     qs('#pauseBtn').textContent = '⏸ Pause';
+    qs('#pauseBtn').disabled = true;
     var center = qs('#dpadCenter');
-    if (center) center.textContent = '⏸';
+    if (center) { center.textContent = '⏸'; center.setAttribute('aria-label', 'Play again'); }
+    try { qs('#overRestartBtn').focus({ preventScroll: true }); } catch (e) { /* noop */ }
   }
 
   /* ---------- Daily challenge ---------- */
@@ -418,9 +470,15 @@
 
   function handleDailyResult(result) {
     if (!dailyActive) return;
+    var today = dailyForToday();
+    if (result.mode !== today.mode) {
+      // Defensive guard: a mode change must never award another mode's challenge.
+      dailyActive = false;
+      qs('#dailyBanner').hidden = true;
+      return;
+    }
     var data = Store.get();
     ensureDailyRecord();
-    var today = dailyForToday();
     data.daily.attempts = (data.daily.attempts || 0) + 1;
     var won = result.reason === 'win' || result.score >= today.target;
     if (won && !data.daily.completed) {
@@ -466,10 +524,28 @@
   }
 
   /* ---------- Fullscreen ---------- */
+  function syncFullscreenButton() {
+    var active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    var btn = qs('#fullscreenBtn');
+    if (!btn) return;
+    btn.textContent = active ? '⛶ Exit Fullscreen' : '⛶ Fullscreen';
+    btn.setAttribute('aria-pressed', String(active));
+    btn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+  }
+
   async function toggleFullscreen() {
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (!exit) throw new Error('Fullscreen exit unsupported');
+        await exit.call(document);
+      } else {
+        const root = document.documentElement;
+        const request = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (!request) throw new Error('Fullscreen unsupported');
+        await request.call(root);
+      }
+      syncFullscreenButton();
     } catch (e) {
       UI.toast('Fullscreen is not available in this browser.');
     }
@@ -655,7 +731,8 @@
     s.customBg1 = lk.custom.bg1;
     s.customBg2 = lk.custom.bg2;
     Store.save();
-    applyGameConfig();
+    applyLiveGameOptions();
+    applyBoardFrame();
     syncGameOptions();
     renderSkinGallery();
     renderThemeGallery();
@@ -762,18 +839,33 @@
 
   /* ---------- Tabs ---------- */
   function initTabs() {
-    qsa('.tab-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var target = btn.getAttribute('data-tab');
-        qsa('.tab-btn').forEach(function (b) {
-          var active = b === btn;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-selected', String(active));
-        });
-        qsa('.tab-panel').forEach(function (p) {
-          p.hidden = p.id !== 'tab-' + target;
-        });
-        AudioEngine.play('click');
+    var tabs = qsa('.tab-btn');
+    function activate(btn, focus) {
+      var target = btn.getAttribute('data-tab');
+      tabs.forEach(function (b) {
+        var active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', String(active));
+        b.setAttribute('tabindex', active ? '0' : '-1');
+      });
+      qsa('.tab-panel').forEach(function (p) {
+        p.hidden = p.id !== 'tab-' + target;
+      });
+      if (focus) btn.focus();
+      AudioEngine.play('click');
+    }
+    tabs.forEach(function (btn, index) {
+      btn.setAttribute('tabindex', btn.getAttribute('aria-selected') === 'true' ? '0' : '-1');
+      btn.addEventListener('click', function () { activate(btn, false); });
+      btn.addEventListener('keydown', function (event) {
+        var next = null;
+        if (event.code === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+        else if (event.code === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+        else if (event.code === 'Home') next = tabs[0];
+        else if (event.code === 'End') next = tabs[tabs.length - 1];
+        if (!next) return;
+        event.preventDefault();
+        activate(next, true);
       });
     });
   }
@@ -868,17 +960,36 @@
   }
 
   /* ---------- Init ---------- */
+  var initialized = false;
   function init() {
+    if (initialized) return;
+    initialized = true;
     try {
       Store.init();
       var s = Store.getSettings();
 
-      // First visit with "reduce motion" requested: start with effects toned down
-      if (Store.isFresh() && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Honor the OS preference for new and returning players. A later
+      // change to "reduce" also tones down effects without resetting progress.
+      var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      function honorReducedMotion() {
+        if (!motionQuery || !motionQuery.matches) return;
         s.fx = 'low';
         s.smooth = false;
         Store.save();
       }
+      honorReducedMotion();
+      if (motionQuery && motionQuery.addEventListener) {
+        motionQuery.addEventListener('change', function (event) {
+          if (!event.matches) return;
+          honorReducedMotion();
+          if (game) applyLiveGameOptions();
+          syncSettingsForm();
+        });
+      }
+
+      // Reconcile badges earned before a crash, an older version, or an
+      // interrupted save. This is silent on boot; gameplay unlocks still toast.
+      Achievements.checkAll();
 
       applyTheme(s.theme);
       AudioEngine.configure({
@@ -934,6 +1045,8 @@
       qs('#resumeBtn').addEventListener('click', togglePause);
       qs('#pauseBtn').addEventListener('click', togglePause);
       qs('#fullscreenBtn').addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', syncFullscreenButton);
+      document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
       qs('#menuBtn').addEventListener('click', function () { UI.showView('modes'); });
       qs('#overMenuBtn').addEventListener('click', function () { UI.showView('modes'); });
       qs('#customizeBtn').addEventListener('click', function () {

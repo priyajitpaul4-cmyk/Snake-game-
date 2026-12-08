@@ -177,8 +177,13 @@ snake-arcade/
 │   └── app.js              # Bootstrap & wiring
 ├── tests/                  # Node test suite (engine + whole-page smoke tests)
 │   ├── helpers/engine.js   # Dependency-free loader with a validating fake canvas
-│   ├── engine.test.js      # Game logic, scoring, modes and render sweeps
-│   └── app.smoke.test.js   # Boots index.html in jsdom and drives the real UI
+│   ├── engine.test.js      # Game logic, scoring, modes, rendering and lifecycle
+│   ├── app.smoke.test.js   # Boots index.html in jsdom and drives the real UI
+│   ├── storage.test.js     # Save normalization, bounded records and resets
+│   ├── controls.test.js    # Keyboard, Pointer Events swipes and D-pad behavior
+│   ├── audio.test.js       # Scheduler, envelopes, buffers and audio lifecycle
+│   └── browser.test.js     # Optional real-Chromium responsive/gameplay checks
+├── docs/PROJECT_MAP.md     # Architecture, baseline and final audit results
 ├── assets/images/          # favicon.svg (+ your screenshots)
 ├── README.md
 ├── LICENSE                 # MIT
@@ -195,12 +200,22 @@ No build step and no dependencies are needed to play. The test suite runs on Nod
 node --test tests/*.test.js
 ```
 
-- **`tests/engine.test.js`** — 44 tests of the game engine: movement, the input queue, every death type, eating, combos, levels, each mode's rules, scoring, and render sweeps over every skin × board theme and food × effect, plus the Phase 2 animations.
-- **`tests/app.smoke.test.js`** — boots `index.html` with every script in jsdom and drives the real UI: navigation, the look picker, settings, the D-pad, the keyboard, a full run and pausing when you leave the arena. These tests need `jsdom` and are skipped when it is not installed:
+- **`tests/engine.test.js`** — 52 tests of movement, direction validation, collisions, reachable food spawning, scoring, combos, levels, every mode's rules, render sweeps over every skin × board theme and food × effect, smooth movement, speed continuity, and animation-loop lifecycle.
+- **`tests/app.smoke.test.js`** — 15 whole-page flows covering navigation, settings, countdown cancellation, a full run, pause/restart, daily-mode guards, achievement reconciliation, focus trapping, and reduced motion.
+- **`tests/storage.test.js`**, **`tests/controls.test.js`**, and **`tests/audio.test.js`** — 15 focused persistence, Pointer Events, input ownership, audio scheduling, and cleanup regressions.
+- **`tests/browser.test.js`** — optional real-Chromium checks for responsive overflow, 44px touch targets, accessible button names, countdown/input/pause behavior, swipe/D-pad, fullscreen, reload persistence, reduced motion, and corrupt LocalStorage recovery.
 
-  ```bash
-  npm i --no-save jsdom && node --test tests/*.test.js
-  ```
+Whole-page tests need `jsdom` and are skipped when it is absent. The browser suite is skipped when Playwright is absent; use a normal Playwright Chromium install, set `CHROMIUM_PATH`, or install both local browser packages on Linux:
+
+```bash
+npm i --no-save jsdom
+node --test tests/*.test.js
+
+npm i --no-save playwright-core @sparticuz/chromium
+node --test tests/browser.test.js
+```
+
+Latest full run on Node 22 / Chromium: **87 passed, 0 failed, 0 skipped**. See [`docs/PROJECT_MAP.md`](docs/PROJECT_MAP.md) for viewport details and verification limits.
 
 ---
 
@@ -213,7 +228,7 @@ node --test tests/*.test.js
 - **Web Audio API** — oscillator-based SFX and a 32-step sequenced chiptune loop
 - **LocalStorage** — settings, statistics, history, leaderboard and achievements
 - **Web Share API** — with clipboard fallback
-- **node:test** — engine and UI tests; jsdom is the only optional dev dependency
+- **node:test** — engine, UI, storage, controls, audio, and optional real-browser tests; jsdom and Playwright/Chromium are untracked development-only tools
 
 ---
 
