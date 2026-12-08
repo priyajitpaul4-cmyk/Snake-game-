@@ -16,7 +16,14 @@
 > SNAKE ARCADE is an original, retro-inspired creation. It is **not affiliated with or endorsed by Nokia** and uses no Nokia logos or proprietary assets.
 
 ---
-
+<p align="center">
+  <a href="https://priyajitpaul4-cmyk.github.io/Snake-game-/">
+    <img src="https://img.shields.io/badge/▶_PLAY_NOW-SNAKE_ARCADE-16A34A?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Play Snake Arcade">
+  </a>
+  <a href="https://github.com/priyajitpaul4-cmyk/Snake-game-">
+    <img src="https://img.shields.io/badge/⭐_VIEW_SOURCE_CODE-GITHUB-24292F?style=for-the-badge&logo=github&logoColor=white" alt="View Source Code">
+  </a>
+</p>
 
 ## ✨ Features
 
